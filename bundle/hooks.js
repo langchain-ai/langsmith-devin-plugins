@@ -23047,6 +23047,10 @@ function toolError(response) {
   const exitCode = typeof output === "string" ? EXIT_CODE_PATTERN.exec(output)?.[1] : void 0;
   return exitCode === void 0 || exitCode === "0" ? void 0 : `exit code ${exitCode}`;
 }
+function toolOutput(response) {
+  const output = response?.output;
+  return typeof output === "string" ? output : response;
+}
 function replyText(toolInput) {
   const message = toolInput?.message;
   return typeof message === "string" && message.trim() ? message : void 0;
@@ -23117,19 +23121,20 @@ var createTranscriptBuilder = (context) => {
     return run;
   }
   function finishTool(turn, time, details) {
+    if (details.toolName === REPLY_TOOL_NAME) {
+      const reply = replyText(details.toolInput);
+      if (reply !== void 0)
+        turn.replies.push(reply);
+      return;
+    }
     const toolUseId = details.toolUseId ?? `${details.toolName}:${time}`;
     const run = turn.tools[toolUseId] ?? openTool(turn, toolUseId, time, details);
     delete turn.tools[toolUseId];
     const error = toolError(details.toolResponse);
     closeRun(run, turn, time, {
-      outputs: { output: details.toolResponse },
+      outputs: { output: toolOutput(details.toolResponse) },
       ...error === void 0 ? {} : { error }
     });
-    if (details.toolName === REPLY_TOOL_NAME) {
-      const reply = replyText(details.toolInput);
-      if (reply !== void 0)
-        turn.replies.push(reply);
-    }
   }
   function finishTurn(key, time, lastMessage) {
     const turn = state.turns[key];
@@ -23155,7 +23160,7 @@ var createTranscriptBuilder = (context) => {
           openTurn(key, time, promptText(details.prompt));
         return;
       case "PreToolUse":
-        if (details.toolUseId !== void 0)
+        if (details.toolUseId !== void 0 && details.toolName !== REPLY_TOOL_NAME)
           openTool(turn(), details.toolUseId, time, details);
         return;
       case "PostToolUse":

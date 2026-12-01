@@ -51,10 +51,15 @@ describe("turning Devin hook notes into runs", () => {
     send("Stop", { lastAssistantMessage: "" });
 
     const [turn, exec] = posts;
+    expect(posts.map((run) => run.name)).toEqual(["Devin", "exec"]);
     expect(turn).toMatchObject({ name: "Devin", run_type: "chain" });
     expect(turn?.inputs).toEqual({ messages: [{ role: "user", content: "list the files" }] });
     expect(exec).toMatchObject({ name: "exec", run_type: "tool", parent_run_id: turn?.id });
     expect(exec?.inputs).toEqual({ input: { command: "ls" } });
+    expect(patches[0]).toMatchObject({
+      id: exec?.id,
+      outputs: { output: "a.txt\n\nExit code: 0" },
+    });
     expect(patches.at(-1)).toMatchObject({
       id: turn?.id,
       outputs: { messages: [{ role: "assistant", content: "There is one file." }] },

@@ -41,6 +41,11 @@ function toolError(response: unknown): string | undefined {
   return exitCode === undefined || exitCode === "0" ? undefined : `exit code ${exitCode}`;
 }
 
+function toolOutput(response: unknown): unknown {
+  const output = (response as ToolResponse | undefined)?.output;
+  return typeof output === "string" ? output : response;
+}
+
 function replyText(toolInput: unknown): string | undefined {
   const message = (toolInput as { message?: unknown } | undefined)?.message;
   return typeof message === "string" && message.trim() ? message : undefined;
@@ -118,18 +123,19 @@ export const createTranscriptBuilder: CreateTranscriptBuilder = (context) => {
   }
 
   function finishTool(turn: OpenTurn, time: string, details: NoteDetails) {
+    if (details.toolName === REPLY_TOOL_NAME) {
+      const reply = replyText(details.toolInput);
+      if (reply !== undefined) turn.replies.push(reply);
+      return;
+    }
     const toolUseId = details.toolUseId ?? `${details.toolName}:${time}`;
     const run = turn.tools[toolUseId] ?? openTool(turn, toolUseId, time, details);
     delete turn.tools[toolUseId];
     const error = toolError(details.toolResponse);
     closeRun(run, turn, time, {
-      outputs: { output: details.toolResponse },
+      outputs: { output: toolOutput(details.toolResponse) },
       ...(error === undefined ? {} : { error }),
     });
-    if (details.toolName === REPLY_TOOL_NAME) {
-      const reply = replyText(details.toolInput);
-      if (reply !== undefined) turn.replies.push(reply);
-    }
   }
 
   function finishTurn(key: string, time: string, lastMessage: string | undefined) {
@@ -153,7 +159,8 @@ export const createTranscriptBuilder: CreateTranscriptBuilder = (context) => {
         if (state.turns[key] === undefined) openTurn(key, time, promptText(details.prompt));
         return;
       case "PreToolUse":
-        if (details.toolUseId !== undefined) openTool(turn(), details.toolUseId, time, details);
+        if (details.toolUseId !== undefined && details.toolName !== REPLY_TOOL_NAME)
+          openTool(turn(), details.toolUseId, time, details);
         return;
       case "PostToolUse":
         finishTool(turn(), time, details);
