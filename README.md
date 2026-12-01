@@ -30,4 +30,4 @@ Pick yourself as the manifest scope to try it, or your organization to trace eve
 
 ## What you won't see
 
-Devin doesn't give plugins its model calls, model name or token counts, and it doesn't send the first prompt of a session or a prompt that wakes a sleeping session.
+Devin doesn't give plugins its model calls, model name or token counts, and it doesn't send the first prompt of a session or a prompt that wakes a sleeping session. A session's first commands can also run before Devin starts the plugin, so they aren't traced.
