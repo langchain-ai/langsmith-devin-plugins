@@ -1,0 +1,41 @@
+#!/bin/sh
+set -u
+
+here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)
+name="langsmith-devin-tracing"
+archive="$here/$name-linux-x64.tar.xz"
+
+sha256() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | cut -d' ' -f1
+  else
+    shasum -a 256 "$1" | cut -d' ' -f1
+  fi
+}
+
+unpacked() {
+  [ "$(uname -s)-$(uname -m)" = "Linux-x86_64" ] || return 1
+  [ -f "$archive" ] && [ -f "$archive.sha256" ] || return 1
+  expected=$(cut -d' ' -f1 <"$archive.sha256")
+  folder="${PLUGIN_DATA:-$HOME/.langsmith-devin}/runtime/$expected"
+  if [ ! -x "$folder/$name" ]; then
+    [ "$(sha256 "$archive")" = "$expected" ] || return 1
+    mkdir -p "$(dirname "$folder")" || return 1
+    staging=$(mktemp -d "$(dirname "$folder")/unpack.XXXXXX") || return 1
+    if ! tar -xJf "$archive" -C "$staging" || ! mv "$staging" "$folder" 2>/dev/null; then
+      rm -f "$staging/$name"
+      rmdir "$staging" 2>/dev/null
+      [ -x "$folder/$name" ] || return 1
+    fi
+  fi
+  printf '%s\n' "$folder/$name"
+}
+
+if binary=$(unpacked); then
+  exec "$binary" "$@"
+fi
+if command -v node >/dev/null 2>&1; then
+  exec node "$here/../bundle/hooks.js" "$@"
+fi
+printf 'langsmith-devin: no tracing binary for this machine and no node, skipping\n' >&2
+exit 0
