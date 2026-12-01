@@ -7,6 +7,10 @@ settings:
 importers:
 
   .:
+    dependencies:
+      langsmith:
+        specifier: ^0.11.6
+        version: 0.11.8
     devDependencies:
       '@langchain/plugins-base':
         specifier: github:langchain-ai/langsmith-plugins-base#4c1eafbb0e9b6db2d272d8acb36798f08251cc12

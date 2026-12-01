@@ -64,15 +64,15 @@ var require_eventemitter3 = __commonJS({
       this._eventsCount = 0;
     }
     EventEmitter.prototype.eventNames = function eventNames() {
-      var names = [], events, name;
-      if (this._eventsCount === 0) return names;
+      var names2 = [], events, name;
+      if (this._eventsCount === 0) return names2;
       for (name in events = this._events) {
-        if (has2.call(events, name)) names.push(prefix ? name.slice(1) : name);
+        if (has2.call(events, name)) names2.push(prefix ? name.slice(1) : name);
       }
       if (Object.getOwnPropertySymbols) {
-        return names.concat(Object.getOwnPropertySymbols(events));
+        return names2.concat(Object.getOwnPropertySymbols(events));
       }
-      return names;
+      return names2;
     };
     EventEmitter.prototype.listeners = function listeners(event) {
       var evt = prefix ? prefix + event : event, handlers = this._events[evt];
@@ -388,14 +388,14 @@ var require_dist = __commonJS({
       _isIntervalPaused() {
         const now = Date.now();
         if (this._intervalId === void 0) {
-          const delay5 = this._intervalEnd - now;
-          if (delay5 < 0) {
+          const delay7 = this._intervalEnd - now;
+          if (delay7 < 0) {
             this._intervalCount = this._carryoverConcurrencyCount ? this._pendingCount : 0;
           } else {
             if (this._timeoutId === void 0) {
               this._timeoutId = setTimeout(() => {
                 this._onResumeInterval();
-              }, delay5);
+              }, delay7);
             }
             return true;
           }
@@ -597,9 +597,29 @@ var require_dist = __commonJS({
 function describe(error) {
   return error instanceof Error ? error.message : String(error);
 }
+function errorCode(error) {
+  return error !== null && typeof error === "object" && "code" in error && typeof error.code === "string" ? error.code : void 0;
+}
+function failureStatus(error) {
+  if (typeof error !== "object" || error === null)
+    return void 0;
+  const status = Reflect.get(error, "status");
+  return typeof status === "number" ? status : void 0;
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/plugin/constants.js
+var COMPILED_BINARY_ENTRY_PREFIXES = [
+  "/$bunfs/",
+  "B:/~BUN/",
+  "B:\\~BUN\\"
+];
+var WORKER_LOG_FILE_NAME = "worker.log";
+var WORKER_LOG_MODE = 384;
 var WORKER_LOG_MAX_BYTES = 1024 * 1024;
+var WORKER_LOG_APPEND_FLAG = "a";
+var WORKER_LOG_TRUNCATE_FLAG = "w";
+var SYSTEM_CERTIFICATES_FILE_NAME = "system_certificates.pem";
+var WORKER_NO_PID_MESSAGE = "Background worker did not report a process ID";
 var HOOK_HELP_FLAGS = ["--help", "-h"];
 var HOOK_VERSION_FLAGS = ["--version", "-v"];
 var HOOK_OPTIONS_INVALID_MESSAGE = "Hook options need a hooks table and onHookError and onUnknown callbacks";
@@ -651,11 +671,87 @@ import { rmdir, unlink } from "node:fs/promises";
 import { dirname } from "node:path";
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/utils/constants.js
+var FILE_MISSING_CODE = "ENOENT";
+var PROCESS_MISSING_CODE = "ESRCH";
+var PROCESS_CHECK_SIGNAL = 0;
+var WINDOWS_PLATFORM = "win32";
+var FILE_EXISTS_CODE = "EEXIST";
 var PERMISSION_DENIED_CODE = "EPERM";
 var FILE_ACCESS_DENIED_CODE = "EACCES";
 var FILE_BUSY_CODE = "EBUSY";
+var DIRECTORY_NOT_EMPTY_CODE = "ENOTEMPTY";
+var INVALID_ARGUMENT_CODE = "EINVAL";
+var TEMPLATE_PLACEHOLDER = /\{(\w+)\}/gu;
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/utils/files/cleanup-constants.js
+var CLEANUP_IGNORED_DIRECTORY_CODES = [
+  FILE_MISSING_CODE,
+  DIRECTORY_NOT_EMPTY_CODE,
+  FILE_EXISTS_CODE,
+  PERMISSION_DENIED_CODE,
+  FILE_BUSY_CODE,
+  FILE_ACCESS_DENIED_CODE
+];
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/utils/files/cleanup.js
+async function removeFileIfPresent(path3) {
+  try {
+    await unlink(path3);
+    return true;
+  } catch (error) {
+    if (errorCode(error) === FILE_MISSING_CODE)
+      return false;
+    throw error;
+  }
+}
+async function removeDirectoryBestEffort(path3, warning) {
+  try {
+    await rmdir(path3);
+  } catch (error) {
+    if (errorCode(error) !== FILE_MISSING_CODE)
+      console.warn(warning, describe(error));
+  }
+}
+async function removeEmptyAncestors(directory, root) {
+  for (let current = directory; current !== root && current !== dirname(current); ) {
+    try {
+      await rmdir(current);
+    } catch (error) {
+      const code = errorCode(error);
+      if (CLEANUP_IGNORED_DIRECTORY_CODES.some((ignored) => ignored === code))
+        return;
+      throw error;
+    }
+    current = dirname(current);
+  }
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/constants.js
+var FILE_LOCK_CLAIM_VERSION = 1;
+var FILE_LOCK_CLAIM_EXTENSION = ".json";
+var FILE_LOCK_DIRECTORY_SUFFIX = ".claims";
+var FILE_LOCK_LEGACY_DIRECTORY_SUFFIX = ".lock";
+var FILE_LOCK_TIMEOUT_ERROR_NAME = "FileLockTimeoutError";
+var FILE_LOCK_TEMP_PREFIX = ".";
+var FILE_LOCK_TEMP_SUFFIX = ".tmp";
+var FILE_LOCK_EXCLUSIVE_FLAG = "wx";
+var FILE_LOCK_ENCODING = "utf-8";
+var FILE_LOCK_DEFAULT_TIMEOUT_MS = 5e3;
+var FILE_LOCK_POLL_INTERVAL_MS = 10;
+var FILE_LOCK_DIRECTORY_MODE = 448;
+var FILE_LOCK_FILE_MODE = 384;
+var FILE_LOCK_UNSELECTED_TICKET = 0;
+var FILE_LOCK_NEGATIVE_TICKET_LIMIT = 0;
+var FILE_LOCK_TIMEOUT_MESSAGE = "Timed out waiting for file lock";
+var FILE_LOCK_TICKET_LIMIT_MESSAGE = "File lock ticket limit reached";
+var FILE_LOCK_RELEASE_MESSAGE = "Could not release file lock claim";
+var FILE_LOCK_INVALID_TIMEOUT_MESSAGE = "timeoutMs must be a finite positive number";
+var FILE_LOCK_ACQUIRE_MESSAGE = "Could not acquire file lock claim";
+var FILE_LOCK_UNSAFE_DIRECTORY_MESSAGE = "Unsafe file lock claims directory";
+var FILE_LOCK_RENAME_RETRY_TIMEOUT_MS = 100;
+var FILE_LOCK_HEARTBEAT_MS = 500;
+var FILE_LOCK_STALE_CLAIM_MS = 3e3;
+var FILE_LOCK_TRY_CHOOSING_WAIT_MS = 1e3;
 var FILE_LOCK_DIRECTORY_CONTENTION_CODES = [
   PERMISSION_DENIED_CODE,
   FILE_ACCESS_DENIED_CODE
@@ -664,7 +760,25 @@ var FILE_LOCK_BUSY_FILE_CODES = [
   ...FILE_LOCK_DIRECTORY_CONTENTION_CODES,
   FILE_BUSY_CODE
 ];
+var FILE_LOCK_HEARTBEAT_WARNING = "Could not refresh a file lock claim:";
+var FILE_LOCK_COMPATIBLE_ACQUIRE_CLEANUP_MESSAGE = "Could not release the legacy lock gate after shared lock acquisition failed";
+var FILE_LOCK_COMPATIBLE_RELEASE_MESSAGE = "Could not release compatible file lock";
+var FILE_LOCK_COMPATIBLE_GATE_CHANGED_MESSAGE = "Legacy file lock gate changed before release";
+var FILE_LOCK_COMPATIBLE_OWNER_FILE = "owner";
+var FILE_LOCK_COMPATIBLE_OWNER_MESSAGE = "Could not record the legacy file lock gate owner";
+var FILE_LOCK_COMPATIBLE_OWNER_PID_PATTERN = /^[1-9]\d*$/u;
+var FILE_LOCK_COMPATIBLE_ABANDONED_GATE_MS = 2e4;
+var FILE_LOCK_COMPATIBLE_STALE_SUFFIX = ".stale";
+var FILE_LOCK_GATE_CLEANUP_WARNING = "Could not remove a half-created lock folder:";
+var FILE_LOCK_STALE_GATE_CLEANUP_WARNING = "Could not remove an old lock folder:";
+var FILE_LOCK_WINDOWS_DENIED_RETRIES = 5;
+var STORAGE_NOT_WRITABLE_ERROR_NAME = "StorageNotWritableError";
+var STORAGE_NOT_WRITABLE_MESSAGE = "LangSmith can't write to its storage folder";
+var STORAGE_NOT_WRITABLE_FIX = "Fix that folder's permissions so your user account can create files in it, and tracing will resume.";
 var STORAGE_STALE_FILE_MAX_AGE_MS = 2 * 60 * 60 * 1e3;
+var STORAGE_STALE_DIRECTORY_WARNING = "Could not remove an old empty folder:";
+var STORAGE_STALE_REMOVAL_WARNING = "Removed an old leftover file:";
+var FILE_LOCK_LOST_MESSAGE = "The file lock was taken over before the write finished";
 var STORAGE_UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 var STORAGE_ENGINE_FILE_PATTERNS = [
   new RegExp(`^\\.${STORAGE_UUID}(\\.${STORAGE_UUID})?\\.tmp$`, "u"),
@@ -672,6 +786,11 @@ var STORAGE_ENGINE_FILE_PATTERNS = [
   /^wake-[0-9a-f]{64}\.launching$/u
 ];
 var STORAGE_CLAIM_FILE = new RegExp(`^${STORAGE_UUID}\\.json$`, "u");
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/lock-folders.js
+async function removeEmptyLockFolders(lockPath, root) {
+  await removeEmptyAncestors(`${lockPath}${FILE_LOCK_DIRECTORY_SUFFIX}`, root);
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/file-lock.js
 import { chmod, link, lstat as lstat2, mkdir as mkdir2, readFile as readFile2, readdir, rename as rename2, writeFile as writeFile2 } from "node:fs/promises";
@@ -681,13 +800,225 @@ import { randomUUID as randomUUID2 } from "node:crypto";
 import { dirname as dirname3, join as join2, resolve as resolve2 } from "node:path";
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/capture/constants.js
+var CAPTURE_JOBS_DIRECTORY = "jobs";
+var CAPTURE_SESSIONS_DIRECTORY = "sessions";
+var CAPTURE_TURNS_DIRECTORY = "turns";
+var CAPTURE_RECORD_VERSION = 2;
+var CAPTURE_DIRECTORY_MODE = 448;
+var CAPTURE_DIRECTORY_SETUP_ATTEMPTS = 100;
+var CAPTURE_REMOVED_DIRECTORY_CODES = [FILE_MISSING_CODE, INVALID_ARGUMENT_CODE];
+var CAPTURE_FILE_MODE = 384;
+var CAPTURE_INTEGRATION = /^[a-z][a-z0-9-]{0,62}$/;
+var CAPTURE_MAX_IDENTIFIER_BYTES = 4096;
+var CAPTURE_HASH = /^[0-9a-f]{64}$/u;
+var CAPTURE_EVENT_FILE = /^[0-9a-f]{64}\.json$/u;
+var JSON_ARRAY_INDEX_KEY = /^(0|[1-9]\d*)$/u;
+var CAPTURE_EXPIRED_WARNING = "Dropped trace work that was never uploaded: {dropped} saved items were past their age limit ({ceiling} from turns that kept capturing for over 7 days, {otherSetting} saved under a different API key, endpoint, replica or redaction setting)";
+var CAPTURE_HELD_EXPIRED_WARNING = "Dropped {held} saved run updates that were still waiting for their turn to finish before upload";
+var CAPTURE_SKIPPED_WARNING = "Left a saved trace file alone because it could not be read:";
+var CAPTURE_UNREADABLE_WARNING = "Removed a saved trace file that could not be read:";
+var CAPTURE_NAMESPACE_MISMATCH_MESSAGE = "Capture namespace does not match";
+var CAPTURE_RETRY_LOST_MESSAGE = "Capture disappeared before its retry was saved";
+var CAPTURE_OUTCOME_INVALID_MESSAGE = "Invalid outcome";
+var CAPTURE_RECORD_UNSUPPORTED_MESSAGE = "Unsupported capture record";
+var CAPTURE_OUTCOME_UNSUPPORTED_MESSAGE = "Unsupported delivery outcome";
+var CAPTURE_DEPENDENCIES_INVALID_MESSAGE = "Invalid capture dependencies";
+var CAPTURE_DEPENDENCY_INVALID_MESSAGE = "Invalid capture dependency";
+var CAPTURE_DEPENDENCY_INTEGRATION_MESSAGE = "Capture dependencies must use the same integration";
+var CAPTURE_DEPENDENCY_SELF_MESSAGE = "Capture cannot depend on itself";
+var CAPTURE_DEPENDENCY_UNIQUE_MESSAGE = "Capture dependencies must be unique";
+var CAPTURE_VERSION_UNSUPPORTED_MESSAGE = "Unsupported capture record version";
+var CAPTURE_FIELD_UNSUPPORTED_MESSAGE = "Unsupported";
 var CAPTURE_TURN_CEILING_MS = 7 * 24 * 60 * 60 * 1e3;
+var CAPTURE_MARKER_SUFFIX = ".outcome";
+var CAPTURE_MARKER_FILE = /^(?:[0-9a-f]{64}|turn)\.outcome$/u;
+var CAPTURE_TURN_MARKER_FILE = "turn.outcome";
+var CAPTURE_MARKER_VERSION = 1;
+var CAPTURE_MARKER_REMOVED_REASON = "removed-before-delivery";
+var CAPTURE_MARKER_INVALID_MESSAGE = "Invalid outcome marker";
+var CAPTURE_MARKER_INVALID_WARNING = "Removed an unreadable outcome marker:";
+var CAPTURE_ROUTES_INVALID_MESSAGE = "Invalid capture destination routes";
+var CAPTURE_ROUTE_INVALID_MESSAGE = "Invalid capture destination route";
+var CAPTURE_ROUTE_PROJECT_INVALID_MESSAGE = "Invalid capture route project";
+var CAPTURE_ROUTE_AGENT_INVALID_MESSAGE = "Invalid capture route agent";
+var CAPTURE_FILE_EXTENSION = ".json";
+var CAPTURE_LOCK_EXTENSION = ".lock";
+var CAPTURE_STORAGE_DIRECTORY_MESSAGE = "Capture directory must be turns or jobs";
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/capture/utils/serialization.js
+function canonicalJson(value) {
+  const result = JSON.stringify(canonicalValue(value, /* @__PURE__ */ new Set()));
+  if (result === void 0)
+    throw new TypeError("Value cannot be serialized as JSON");
+  return result;
+}
+function canonicalValue(value, seen) {
+  if (value === null || typeof value === "string" || typeof value === "boolean")
+    return value;
+  if (typeof value === "number" && Number.isFinite(value))
+    return value;
+  if (Array.isArray(value)) {
+    if (seen.has(value))
+      throw new TypeError("Cyclic data cannot be captured");
+    seen.add(value);
+    const descriptors2 = Object.getOwnPropertyDescriptors(value);
+    if (Reflect.ownKeys(descriptors2).some((key) => typeof key === "symbol" || key !== "length" && (!JSON_ARRAY_INDEX_KEY.test(key) || Number(key) >= value.length))) {
+      throw new TypeError("Array properties cannot be captured");
+    }
+    if (Object.keys(descriptors2).length - 1 < value.length)
+      throw new TypeError("Sparse arrays cannot be captured");
+    const result2 = [];
+    for (let index = 0; index < value.length; index += 1) {
+      const descriptor = descriptors2[index];
+      if (!descriptor?.enumerable || !("value" in descriptor))
+        throw new TypeError("Sparse arrays cannot be captured");
+      result2.push(canonicalValue(descriptor.value, seen));
+    }
+    seen.delete(value);
+    return result2;
+  }
+  if (typeof value !== "object" || Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) {
+    throw new TypeError("Capture data must contain only JSON values");
+  }
+  if (seen.has(value))
+    throw new TypeError("Cyclic data cannot be captured");
+  seen.add(value);
+  const descriptors = Object.getOwnPropertyDescriptors(value);
+  if (Reflect.ownKeys(descriptors).some((key) => typeof key === "symbol"))
+    throw new TypeError("Symbol keys cannot be captured");
+  const result = /* @__PURE__ */ Object.create(null);
+  for (const key of Object.keys(descriptors).toSorted()) {
+    const descriptor = descriptors[key];
+    if (!descriptor?.enumerable || !("value" in descriptor))
+      throw new TypeError("Capture data must use enumerable data fields");
+    result[key] = canonicalValue(descriptor.value, seen);
+  }
+  seen.delete(value);
+  return result;
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/utils/validation/objects.js
+function isPlainRecord(value) {
+  return value !== null && typeof value === "object" && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
+}
+function requirePlainRecord(value, name) {
+  if (!isPlainRecord(value))
+    throw new TypeError(`${name} must be a plain object`);
+  return value;
+}
+function ownDataField(source, key) {
+  const descriptor = Object.getOwnPropertyDescriptor(source, key);
+  if (!descriptor?.enumerable || !("value" in descriptor))
+    return { present: false };
+  return { present: true, value: descriptor.value };
+}
+function requireOwnDataField(source, key) {
+  const field4 = ownDataField(source, key);
+  if (!field4.present)
+    throw new TypeError(`${key} is required`);
+  return field4.value;
+}
+function canonicalJsonValue(value) {
+  return canonicalValue(value, /* @__PURE__ */ new Set());
+}
+function canonicalJsonObject(value, name) {
+  return canonicalValue(requirePlainRecord(value, name), /* @__PURE__ */ new Set());
+}
+function canonicalJsonArray(value, name) {
+  if (!Array.isArray(value))
+    throw new TypeError(`${name} must be an array`);
+  return canonicalValue(value, /* @__PURE__ */ new Set());
+}
+function requireNonBlankString(value, name) {
+  if (typeof value !== "string" || value.trim().length === 0)
+    throw new TypeError(`${name} is required`);
+  return value;
+}
+function requireString(value, name) {
+  if (typeof value !== "string")
+    throw new TypeError(`${name} must be a string`);
+  return value;
+}
+function requireBoolean(value, name) {
+  if (typeof value !== "boolean")
+    throw new TypeError(`${name} must be a boolean`);
+  return value;
+}
+function requireStringArray(value, name) {
+  const values = canonicalJsonArray(value, name);
+  if (!values.every((entry) => typeof entry === "string"))
+    throw new TypeError(`${name} must contain strings`);
+  return values;
+}
+function requireTimestamp(value) {
+  if (typeof value === "number" && Number.isFinite(value) && Number.isFinite(new Date(value).getTime())) {
+    return value;
+  }
+  if (typeof value === "string" && value.trim().length > 0 && Number.isFinite(new Date(value).getTime())) {
+    return value;
+  }
+  throw new TypeError("Run timestamp must be a valid date or millisecond time");
+}
+function requireSafeEpochMilliseconds(value, name) {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0 || !Number.isFinite(new Date(value).getTime())) {
+    throw new TypeError(`${name} must be a valid millisecond timestamp`);
+  }
+  return value;
+}
+function requireNonNegativeInteger(value, name) {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)
+    throw new TypeError(`${name} must be a non-negative safe integer`);
+  return value;
+}
+function parseJsonObject(contents, message) {
+  const value = JSON.parse(contents);
+  if (value === null || typeof value !== "object" || Array.isArray(value))
+    throw new Error(message);
+  return value;
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/errors.js
 import { resolve } from "node:path";
+var FileLockTimeoutError = class extends Error {
+  blockedPath;
+  constructor(blockedPath) {
+    super(`${FILE_LOCK_TIMEOUT_MESSAGE}: ${resolve(blockedPath)}`);
+    this.name = FILE_LOCK_TIMEOUT_ERROR_NAME;
+    this.blockedPath = resolve(blockedPath);
+  }
+};
+var StorageNotWritableError = class extends Error {
+  folder;
+  code;
+  constructor(folder, cause) {
+    super(`${STORAGE_NOT_WRITABLE_MESSAGE} ${resolve(folder)}. ${STORAGE_NOT_WRITABLE_FIX}`, {
+      cause
+    });
+    this.name = STORAGE_NOT_WRITABLE_ERROR_NAME;
+    this.folder = resolve(folder);
+    this.code = errorCode(cause);
+  }
+};
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/file-lock-heartbeat.js
 import { utimes } from "node:fs/promises";
+var heartbeats = /* @__PURE__ */ new Map();
+function startHeartbeat(path3, id) {
+  const timer = setInterval(() => {
+    const now = /* @__PURE__ */ new Date();
+    utimes(path3, now, now).catch(warnUnlessMissing);
+  }, FILE_LOCK_HEARTBEAT_MS);
+  timer.unref();
+  heartbeats.set(id, timer);
+}
+function stopHeartbeat(id) {
+  clearInterval(heartbeats.get(id));
+  heartbeats.delete(id);
+}
+function warnUnlessMissing(error) {
+  if (errorCode(error) !== FILE_MISSING_CODE)
+    console.warn(FILE_LOCK_HEARTBEAT_WARNING, describe(error));
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/legacy-gate.js
 import { lstat, mkdir, readFile, rename, rmdir as rmdir2, writeFile } from "node:fs/promises";
@@ -698,6 +1029,534 @@ import { dirname as dirname2, join } from "node:path";
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/file-lock-support.js
 import { unlink as unlink2 } from "node:fs/promises";
 import { performance as performance2 } from "node:perf_hooks";
+function processIsAlive(pid) {
+  try {
+    process.kill(pid, PROCESS_CHECK_SIGNAL);
+    return true;
+  } catch (error) {
+    if (errorCode(error) === PROCESS_MISSING_CODE)
+      return false;
+    return void 0;
+  }
+}
+async function removeFile(filePath) {
+  try {
+    await unlink2(filePath);
+    return true;
+  } catch (error) {
+    if (errorCode(error) === FILE_MISSING_CODE)
+      return true;
+    return false;
+  }
+}
+function isBusyFileError(error) {
+  return FILE_LOCK_BUSY_FILE_CODES.includes(errorCode(error) ?? "");
+}
+function timeoutMs(options) {
+  const value = options?.timeoutMs ?? FILE_LOCK_DEFAULT_TIMEOUT_MS;
+  if (!Number.isFinite(value) || value <= 0)
+    throw new RangeError(FILE_LOCK_INVALID_TIMEOUT_MESSAGE);
+  return value;
+}
+function waitForNextScan(deadline, blockedPath) {
+  const remaining = deadline - performance2.now();
+  if (remaining <= 0)
+    return Promise.reject(new FileLockTimeoutError(blockedPath));
+  return new Promise((resolvePromise) => setTimeout(resolvePromise, Math.min(FILE_LOCK_POLL_INTERVAL_MS, remaining)));
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/legacy-gate.js
+async function createLegacyGate(gatePath) {
+  await mkdir(gatePath, { mode: FILE_LOCK_DIRECTORY_MODE });
+  const stat3 = await lstat(gatePath);
+  if (!stat3.isDirectory())
+    throw new Error(FILE_LOCK_COMPATIBLE_GATE_CHANGED_MESSAGE);
+  await recordLegacyGateOwner(gatePath);
+  startHeartbeat(join(gatePath, FILE_LOCK_COMPATIBLE_OWNER_FILE), gatePath);
+  return { path: gatePath, dev: stat3.dev, ino: stat3.ino, birthtimeMs: stat3.birthtimeMs };
+}
+function resetMissingPermission(attempt) {
+  attempt.missingPermissionError = void 0;
+  attempt.windowsDeniedRetries = 0;
+}
+async function waitOutContention(attempt, error) {
+  const { gatePath, filePath, deadline, tryAcquire } = attempt;
+  const code = errorCode(error);
+  const permissionDenied = FILE_LOCK_DIRECTORY_CONTENTION_CODES.includes(code ?? "");
+  if (code !== FILE_EXISTS_CODE && !permissionDenied)
+    throw error;
+  let isContended = false;
+  try {
+    const gate = await lstat(gatePath);
+    const isDirectory = gate.isDirectory();
+    isContended = isDirectory || gate.isFile() && code === FILE_EXISTS_CODE;
+    if (isContended && await legacyGateIsAbandoned(gatePath, isDirectory, gate.mtimeMs)) {
+      if (!await reclaimLegacyGate(gatePath, filePath, tryAcquire))
+        await waitForNextScan(deadline, gatePath);
+      return;
+    }
+  } catch (statError) {
+    if (errorCode(statError) === FILE_MISSING_CODE) {
+      if (code === FILE_EXISTS_CODE) {
+        resetMissingPermission(attempt);
+        await waitForNextScan(deadline, gatePath);
+        return;
+      }
+      if (permissionDenied) {
+        const firstRetry = attempt.missingPermissionError === void 0;
+        attempt.missingPermissionError = new StorageNotWritableError(dirname2(gatePath), error);
+        if (firstRetry)
+          return;
+        if (process.platform !== WINDOWS_PLATFORM || code !== PERMISSION_DENIED_CODE || attempt.windowsDeniedRetries >= FILE_LOCK_WINDOWS_DENIED_RETRIES)
+          throw attempt.missingPermissionError;
+        attempt.windowsDeniedRetries += 1;
+        const denied = attempt.missingPermissionError;
+        await waitForNextScan(deadline, gatePath).catch(() => Promise.reject(denied));
+        return;
+      }
+    }
+    throw error;
+  }
+  if (!isContended)
+    throw error;
+  resetMissingPermission(attempt);
+  await waitForNextScan(deadline, gatePath);
+}
+async function acquireLegacyDirectoryGate(filePath, deadline, tryAcquire) {
+  const gatePath = `${filePath}${FILE_LOCK_LEGACY_DIRECTORY_SUFFIX}`;
+  await mkdir(dirname2(filePath), { recursive: true, mode: FILE_LOCK_DIRECTORY_MODE });
+  const attempt = {
+    gatePath,
+    filePath,
+    deadline,
+    tryAcquire,
+    windowsDeniedRetries: 0
+  };
+  for (; ; ) {
+    if (performance3.now() >= deadline) {
+      throw attempt.missingPermissionError ?? new FileLockTimeoutError(gatePath);
+    }
+    try {
+      return await createLegacyGate(gatePath);
+    } catch (error) {
+      await waitOutContention(attempt, error);
+    }
+  }
+}
+async function releaseLegacyDirectoryGate(gate) {
+  stopHeartbeat(gate.path);
+  let stat3;
+  try {
+    stat3 = await lstat(gate.path);
+  } catch (error) {
+    if (errorCode(error) === FILE_MISSING_CODE)
+      return;
+    throw error;
+  }
+  if (!stat3.isDirectory() || stat3.dev !== gate.dev || stat3.ino !== gate.ino || stat3.birthtimeMs !== gate.birthtimeMs) {
+    throw new Error(FILE_LOCK_COMPATIBLE_GATE_CHANGED_MESSAGE);
+  }
+  await removeFile(join(gate.path, FILE_LOCK_COMPATIBLE_OWNER_FILE));
+  await rmdir2(gate.path);
+}
+async function recordLegacyGateOwner(gatePath) {
+  try {
+    await writeFile(join(gatePath, FILE_LOCK_COMPATIBLE_OWNER_FILE), String(process.pid), {
+      flag: FILE_LOCK_EXCLUSIVE_FLAG,
+      mode: FILE_LOCK_FILE_MODE
+    });
+  } catch (error) {
+    await removeDirectoryBestEffort(gatePath, FILE_LOCK_GATE_CLEANUP_WARNING);
+    throw new Error(FILE_LOCK_COMPATIBLE_OWNER_MESSAGE, { cause: error });
+  }
+}
+async function legacyGateIsAbandoned(gatePath, isDirectory, modifiedAtMs) {
+  let contents;
+  try {
+    contents = await readFile(isDirectory ? join(gatePath, FILE_LOCK_COMPATIBLE_OWNER_FILE) : gatePath, FILE_LOCK_ENCODING);
+  } catch (error) {
+    if (errorCode(error) !== FILE_MISSING_CODE)
+      return false;
+    contents = "";
+  }
+  const pid = FILE_LOCK_COMPATIBLE_OWNER_PID_PATTERN.test(contents.trim()) ? Number(contents.trim()) : void 0;
+  if (pid !== void 0 && Number.isSafeInteger(pid) && pid > 0)
+    return processIsAlive(pid) === false || isDirectory && await ownerHeartbeatStopped(gatePath);
+  return Date.now() - modifiedAtMs >= FILE_LOCK_COMPATIBLE_ABANDONED_GATE_MS;
+}
+async function ownerHeartbeatStopped(gatePath) {
+  try {
+    const owner = await lstat(join(gatePath, FILE_LOCK_COMPATIBLE_OWNER_FILE));
+    return Date.now() - owner.mtimeMs >= FILE_LOCK_STALE_CLAIM_MS;
+  } catch {
+    return false;
+  }
+}
+async function reclaimLegacyGate(gatePath, filePath, tryAcquire) {
+  const takeover = await tryAcquire(filePath);
+  if (!takeover)
+    return false;
+  try {
+    let gate;
+    try {
+      gate = await lstat(gatePath);
+    } catch (error) {
+      if (errorCode(error) === FILE_MISSING_CODE)
+        return true;
+      throw error;
+    }
+    const isDirectory = gate.isDirectory();
+    if (!await legacyGateIsAbandoned(gatePath, isDirectory, gate.mtimeMs))
+      return false;
+    const stalePath = `${gatePath}.${randomUUID()}${FILE_LOCK_COMPATIBLE_STALE_SUFFIX}`;
+    try {
+      await rename(gatePath, stalePath);
+    } catch (error) {
+      if (isBusyFileError(error))
+        return false;
+      throw error;
+    }
+    if (!isDirectory) {
+      await removeFile(stalePath);
+      return true;
+    }
+    await removeFile(join(stalePath, FILE_LOCK_COMPATIBLE_OWNER_FILE));
+    await removeDirectoryBestEffort(stalePath, FILE_LOCK_STALE_GATE_CLEANUP_WARNING);
+    return true;
+  } finally {
+    await takeover.release();
+  }
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/file-lock.js
+function parseClaim(value, id) {
+  if (!isPlainRecord(value))
+    return void 0;
+  if (value.version !== FILE_LOCK_CLAIM_VERSION || value.id !== id || typeof value.pid !== "number" || !Number.isSafeInteger(value.pid) || value.pid <= 0 || typeof value.choosing !== "boolean" || typeof value.ticket !== "number" || !Number.isSafeInteger(value.ticket) || value.ticket < FILE_LOCK_NEGATIVE_TICKET_LIMIT || (value.choosing ? value.ticket !== FILE_LOCK_UNSELECTED_TICKET : value.ticket === FILE_LOCK_UNSELECTED_TICKET)) {
+    return void 0;
+  }
+  return value;
+}
+async function publishClaim(filePath, claim, create, deadline) {
+  const temporaryPath = join2(dirname3(filePath), `${FILE_LOCK_TEMP_PREFIX}${claim.id}.${randomUUID2()}${FILE_LOCK_TEMP_SUFFIX}`);
+  try {
+    await writeFile2(temporaryPath, JSON.stringify(claim), {
+      flag: FILE_LOCK_EXCLUSIVE_FLAG,
+      mode: FILE_LOCK_FILE_MODE
+    });
+    if (create)
+      await link(temporaryPath, filePath);
+    else {
+      const replacementDeadline = deadline ?? performance4.now() + FILE_LOCK_RENAME_RETRY_TIMEOUT_MS;
+      for (; ; ) {
+        try {
+          await rename2(temporaryPath, filePath);
+          break;
+        } catch (error) {
+          if (errorCode(error) !== PERMISSION_DENIED_CODE)
+            throw error;
+          await waitForNextScan(replacementDeadline, dirname3(filePath));
+        }
+      }
+    }
+  } finally {
+    await removeFile(temporaryPath);
+  }
+}
+async function createClaim(claimDirectory) {
+  for (; ; ) {
+    const id = randomUUID2();
+    const claim = {
+      version: FILE_LOCK_CLAIM_VERSION,
+      id,
+      pid: process.pid,
+      choosing: true,
+      ticket: FILE_LOCK_UNSELECTED_TICKET
+    };
+    try {
+      const path3 = join2(claimDirectory, `${id}${FILE_LOCK_CLAIM_EXTENSION}`);
+      await publishClaim(path3, claim, true);
+      startHeartbeat(path3, id);
+      return claim;
+    } catch (error) {
+      if (errorCode(error) !== FILE_EXISTS_CODE)
+        throw error;
+    }
+  }
+}
+async function scanClaims(claimDirectory, ownPath) {
+  const entries = await readdir(claimDirectory, { withFileTypes: true });
+  const claims = [];
+  const reference = ownPath === void 0 ? void 0 : await modifiedAt(ownPath);
+  const abandoned = async (path3) => {
+    if (reference === void 0)
+      return false;
+    const modified = await modifiedAt(path3);
+    if (modified === void 0 || reference - modified < FILE_LOCK_STALE_CLAIM_MS)
+      return false;
+    return removeFile(path3);
+  };
+  for (const entry of entries) {
+    if (!entry.name.endsWith(FILE_LOCK_CLAIM_EXTENSION))
+      continue;
+    const id = entry.name.slice(0, -FILE_LOCK_CLAIM_EXTENSION.length);
+    const path3 = join2(claimDirectory, entry.name);
+    if (!entry.isFile())
+      return { claims, blocked: true };
+    let value;
+    try {
+      value = JSON.parse(await readFile2(path3, FILE_LOCK_ENCODING));
+    } catch (error) {
+      if (errorCode(error) === FILE_MISSING_CODE)
+        continue;
+      if (await abandoned(path3))
+        continue;
+      return {
+        claims,
+        blocked: true,
+        transient: isBusyFileError(error)
+      };
+    }
+    const claim = parseClaim(value, id);
+    if (!claim) {
+      if (await abandoned(path3))
+        continue;
+      return { claims, blocked: true };
+    }
+    const alive = processIsAlive(claim.pid);
+    if (alive === false) {
+      if (!await removeFile(path3))
+        return { claims, blocked: true };
+      continue;
+    }
+    if (await abandoned(path3))
+      continue;
+    if (alive === void 0)
+      return { claims, blocked: true };
+    claims.push(claim);
+  }
+  return { claims, blocked: false };
+}
+async function modifiedAt(path3) {
+  try {
+    return (await lstat2(path3)).mtimeMs;
+  } catch (error) {
+    if (errorCode(error) === FILE_MISSING_CODE)
+      return void 0;
+    throw error;
+  }
+}
+function claimPath(claimDirectory, id) {
+  return join2(claimDirectory, `${id}${FILE_LOCK_CLAIM_EXTENSION}`);
+}
+function hasClaimState(claims, id, choosing, ticket) {
+  const claim = claims.find((peer) => peer.id === id);
+  return claim?.choosing === choosing && claim.ticket === ticket;
+}
+function makeHandle(claimDirectory, claim) {
+  let releasePromise;
+  return {
+    async assertHeld() {
+      if (await modifiedAt(claimPath(claimDirectory, claim.id)) === void 0)
+        throw new Error(FILE_LOCK_LOST_MESSAGE);
+    },
+    release() {
+      stopHeartbeat(claim.id);
+      releasePromise ??= removeFile(claimPath(claimDirectory, claim.id)).then((removed) => {
+        if (!removed)
+          throw new Error(FILE_LOCK_RELEASE_MESSAGE);
+      });
+      return releasePromise;
+    }
+  };
+}
+async function beginClaim(filePath) {
+  const claimDirectory = `${resolve2(filePath)}${FILE_LOCK_DIRECTORY_SUFFIX}`;
+  for (; ; ) {
+    try {
+      await assertSafeClaimDirectory(claimDirectory);
+      await mkdir2(claimDirectory, { recursive: true, mode: FILE_LOCK_DIRECTORY_MODE });
+      await assertSafeClaimDirectory(claimDirectory);
+      await chmod(claimDirectory, FILE_LOCK_DIRECTORY_MODE);
+      return { claimDirectory, claim: await createClaim(claimDirectory) };
+    } catch (error) {
+      if (errorCode(error) !== FILE_MISSING_CODE)
+        throw error;
+    }
+  }
+}
+async function assertSafeClaimDirectory(claimDirectory) {
+  let stat3;
+  try {
+    stat3 = await lstat2(claimDirectory);
+  } catch (error) {
+    if (errorCode(error) === FILE_MISSING_CODE)
+      return;
+    throw error;
+  }
+  if (stat3.isSymbolicLink() || !stat3.isDirectory())
+    throw new Error(FILE_LOCK_UNSAFE_DIRECTORY_MESSAGE);
+}
+function isStillBusy(attempt, scan) {
+  return !attempt.waitForPeers && scan.blocked && scan.transient === true && performance4.now() < attempt.busyDeadline;
+}
+async function waitOrReleaseClaim(attempt) {
+  if (!attempt.waitForPeers) {
+    await makeHandle(attempt.claimDirectory, attempt.claim).release();
+    return false;
+  }
+  await waitForNextScan(attempt.deadline, attempt.claimDirectory);
+  return true;
+}
+async function observePeers(attempt, expectedChoosing, expectedTicket) {
+  for (; ; ) {
+    const scan = await scanClaims(attempt.claimDirectory, attempt.ownPath);
+    if (isStillBusy(attempt, scan)) {
+      await delay(FILE_LOCK_POLL_INTERVAL_MS);
+      continue;
+    }
+    if (scan.blocked || !hasClaimState(scan.claims, attempt.claim.id, expectedChoosing, expectedTicket)) {
+      if (!await waitOrReleaseClaim(attempt))
+        return void 0;
+      continue;
+    }
+    return scan.claims;
+  }
+}
+async function takeTicket(attempt) {
+  const { claim, claimDirectory, ownPath, waitForPeers } = attempt;
+  const claims = await observePeers(attempt, true, FILE_LOCK_UNSELECTED_TICKET);
+  if (claims === void 0)
+    return void 0;
+  if (!waitForPeers && claims.some((peer) => peer.id !== claim.id && !peer.choosing)) {
+    await makeHandle(claimDirectory, claim).release();
+    return void 0;
+  }
+  let maxTicket = FILE_LOCK_UNSELECTED_TICKET;
+  for (const peer of claims)
+    maxTicket = Math.max(maxTicket, peer.ticket);
+  if (maxTicket >= Number.MAX_SAFE_INTEGER)
+    throw new Error(FILE_LOCK_TICKET_LIMIT_MESSAGE);
+  const ticketedClaim = { ...claim, choosing: false, ticket: maxTicket + 1 };
+  await publishClaim(ownPath, ticketedClaim, false, waitForPeers ? attempt.deadline : attempt.busyDeadline);
+  return ticketedClaim;
+}
+async function waitForTurn(attempt, ticketedClaim) {
+  const { claim, claimDirectory, waitForPeers } = attempt;
+  const choosingDeadline = performance4.now() + FILE_LOCK_TRY_CHOOSING_WAIT_MS;
+  for (; ; ) {
+    const claims = await observePeers(attempt, false, ticketedClaim.ticket);
+    if (claims === void 0)
+      return void 0;
+    const peers = claims.filter((peer) => peer.id !== claim.id);
+    if (!waitForPeers && !peers.some((peer) => !peer.choosing && precedes(peer, ticketedClaim)) && peers.some((peer) => peer.choosing) && performance4.now() < choosingDeadline) {
+      await delay(FILE_LOCK_POLL_INTERVAL_MS);
+      continue;
+    }
+    if (peers.some((peer) => precedes(peer, ticketedClaim))) {
+      if (!await waitOrReleaseClaim(attempt))
+        return void 0;
+      continue;
+    }
+    if (waitForPeers && performance4.now() > attempt.deadline)
+      throw new FileLockTimeoutError(claimDirectory);
+    return { claimDirectory, claim: ticketedClaim };
+  }
+}
+async function acquireClaim(filePath, waitForPeers, deadline) {
+  const { claimDirectory, claim } = await beginClaim(filePath);
+  const attempt = {
+    filePath,
+    claimDirectory,
+    claim,
+    ownPath: claimPath(claimDirectory, claim.id),
+    waitForPeers,
+    deadline,
+    busyDeadline: performance4.now() + FILE_LOCK_TRY_CHOOSING_WAIT_MS
+  };
+  try {
+    const ticketedClaim = await takeTicket(attempt);
+    if (!ticketedClaim)
+      return void 0;
+    return await waitForTurn(attempt, ticketedClaim);
+  } catch (error) {
+    await makeHandle(claimDirectory, claim).release();
+    throw error;
+  }
+}
+async function tryAcquireFileLock(filePath) {
+  const acquired = await acquireClaim(filePath, false, 0);
+  if (!acquired)
+    return void 0;
+  return makeHandle(acquired.claimDirectory, acquired.claim);
+}
+async function acquireCompatibleDirectoryFileLock(filePath, options) {
+  const resolvedPath = resolve2(filePath);
+  const deadline = performance4.now() + timeoutMs(options);
+  const gate = await acquireLegacyDirectoryGate(resolvedPath, deadline, tryAcquireFileLock);
+  let acquired;
+  try {
+    acquired = await acquireClaim(resolvedPath, true, deadline);
+    if (!acquired)
+      throw new Error(FILE_LOCK_ACQUIRE_MESSAGE);
+  } catch (error) {
+    try {
+      await releaseLegacyDirectoryGate(gate);
+    } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], FILE_LOCK_COMPATIBLE_ACQUIRE_CLEANUP_MESSAGE, {
+        cause: cleanupError
+      });
+    }
+    throw error;
+  }
+  const sharedHandle = makeHandle(acquired.claimDirectory, acquired.claim);
+  let releasePromise;
+  return {
+    assertHeld: () => sharedHandle.assertHeld(),
+    release() {
+      releasePromise ??= (async () => {
+        const errors = [];
+        try {
+          await sharedHandle.release();
+        } catch (error) {
+          errors.push(error);
+        }
+        try {
+          await releaseLegacyDirectoryGate(gate);
+        } catch (error) {
+          errors.push(error);
+        }
+        if (errors.length === 1)
+          throw errors[0];
+        if (errors.length > 1)
+          throw new AggregateError(errors, FILE_LOCK_COMPATIBLE_RELEASE_MESSAGE);
+      })();
+      return releasePromise;
+    }
+  };
+}
+function precedes(left, right) {
+  return left.ticket < right.ticket || left.ticket === right.ticket && left.id < right.id;
+}
+async function withFileLock(filePath, callback, options) {
+  const waitMs = timeoutMs(options);
+  const deadline = performance4.now() + waitMs;
+  const acquired = await acquireClaim(filePath, true, deadline);
+  if (!acquired)
+    throw new Error(FILE_LOCK_ACQUIRE_MESSAGE);
+  const handle = makeHandle(acquired.claimDirectory, acquired.claim);
+  try {
+    return await callback(handle);
+  } finally {
+    await handle.release();
+  }
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/capture/errors.js
+var CaptureRecordInvalidError = class extends Error {
+};
+var CaptureRecordVersionError = class extends Error {
+};
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/capture/capture-store.js
 import { lstat as lstat6 } from "node:fs/promises";
@@ -709,39 +1568,1297 @@ import { readFileSync as readFileSync3, renameSync as renameSync2 } from "node:f
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/utils/files/publish.js
 import { closeSync, openSync, renameSync, writeSync } from "node:fs";
 import { randomUUID as randomUUID4 } from "node:crypto";
+function publishByRename(path3, contents, tempSuffix, mode) {
+  const temp = `${path3}.${randomUUID4()}${tempSuffix}`;
+  const fd = openSync(temp, "wx", mode);
+  try {
+    writeSync(fd, contents);
+  } finally {
+    closeSync(fd);
+  }
+  renameSync(temp, path3);
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/state-constants.js
+var STATE_TEMP_SUFFIX = ".state.tmp";
 var STATE_CORRUPT_SUFFIX = ".corrupt";
+var STATE_FILE_ENCODING = "utf-8";
+var STATE_LOCK_RELEASE_WARNING = "Could not release the shared state lock";
+var STATE_LOCK_BUSY_WARNING = "Another process holds the state lock, so state updates in this hook are saved for the next lock holder";
 var STATE_CORRUPT_WARNING = `State was unreadable; started over and kept the old file as ${STATE_CORRUPT_SUFFIX}`;
+var STATE_LOCK_WAIT_MS = 1e3;
+var STATE_LOCK_PROBE_MS = 200;
+var STATE_LOCK_BUSY_MEMORY_MS = 3e4;
+var PENDING_STATE_DIR_SUFFIX = ".pending";
+var PENDING_STATE_FILE_SUFFIX = ".json";
+var PENDING_STATE_TEMP_SUFFIX = ".pending.tmp";
+var PENDING_STATE_ABANDONED_MS = 6e4;
+var PENDING_STATE_TIME_WIDTH = 13;
+var PENDING_STATE_SEQUENCE_WIDTH = 6;
+var PENDING_STATE_WRITE_ATTEMPTS = 3;
+var STATE_PRIVATE_DIR_MODE = 448;
+var STATE_PRIVATE_FILE_MODE = 384;
+var STATE_CLAIM_SUFFIX = ".claim";
+var STATE_CLAIM_SKEW_MS = 6e4;
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/state-pending.js
 import { mkdirSync, readdirSync, readFileSync as readFileSync2, rmdirSync, rmSync, statSync } from "node:fs";
 import { join as join3 } from "node:path";
+var sequence = 0;
+var same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
+function diffValue(path3, before, after, operations) {
+  if (same(before, after))
+    return;
+  if (isPlainRecord(before) && isPlainRecord(after)) {
+    for (const key of Object.keys(before)) {
+      if (before[key] !== void 0 && after[key] === void 0) {
+        operations.push({ path: [...path3, key], unset: true });
+      }
+    }
+    for (const [key, value] of Object.entries(after)) {
+      if (value !== void 0)
+        diffValue([...path3, key], before[key], value, operations);
+    }
+  } else if (Array.isArray(before) && Array.isArray(after)) {
+    const kept = new Set(after.map((item) => JSON.stringify(item)));
+    const known = new Set(before.map((item) => JSON.stringify(item)));
+    const add = after.filter((item) => !known.has(JSON.stringify(item)));
+    const remove = before.filter((item) => !kept.has(JSON.stringify(item)));
+    operations.push({ path: path3, add, remove });
+  } else {
+    operations.push({ path: path3, set: after });
+  }
+}
+function diffState(before, after) {
+  const patch = [];
+  for (const session of Object.keys(before)) {
+    if (!Object.hasOwn(after, session))
+      patch.push({ session, removed: true });
+  }
+  for (const [session, next] of Object.entries(after)) {
+    const operations = [];
+    if (Object.hasOwn(before, session))
+      diffValue([], before[session], next, operations);
+    else
+      operations.push({ path: [], set: next });
+    if (operations.length > 0)
+      patch.push({ session, operations });
+  }
+  return patch;
+}
+function applyOperation(root, operation) {
+  const { path: path3 } = operation;
+  if (path3.length === 0)
+    return operation.set;
+  const [key, ...rest] = path3;
+  const node = isPlainRecord(root) ? { ...root } : {};
+  if (rest.length > 0) {
+    node[key] = applyOperation(node[key], { ...operation, path: rest });
+  } else if (operation.unset) {
+    delete node[key];
+  } else if (operation.add || operation.remove) {
+    node[key] = mergeList(node[key], operation);
+  } else {
+    node[key] = operation.set;
+  }
+  return node;
+}
+function mergeList(current, operation) {
+  const removed = new Set((operation.remove ?? []).map((item) => JSON.stringify(item)));
+  const list = (Array.isArray(current) ? current : []).filter((item) => !removed.has(JSON.stringify(item)));
+  const present = new Set(list.map((item) => JSON.stringify(item)));
+  for (const item of operation.add ?? []) {
+    if (!present.has(JSON.stringify(item)))
+      list.push(item);
+  }
+  return list;
+}
+function applyPatches(state, patches) {
+  let result = state;
+  for (const patch of patches) {
+    for (const entry of patch) {
+      if (entry.removed) {
+        result = Object.fromEntries(Object.entries(result).filter(([id]) => id !== entry.session));
+        continue;
+      }
+      let session = result[entry.session];
+      for (const operation of entry.operations ?? [])
+        session = applyOperation(session, operation);
+      result = { ...result, [entry.session]: session };
+    }
+  }
+  return result;
+}
+var pendingDirectory = (stateFilePath) => `${stateFilePath}${PENDING_STATE_DIR_SUFFIX}`;
+function names(directory) {
+  try {
+    return readdirSync(directory);
+  } catch {
+    return [];
+  }
+}
+function writePending(stateFilePath, patch) {
+  if (patch.length === 0)
+    return;
+  const directory = pendingDirectory(stateFilePath);
+  const time = String(Date.now()).padStart(PENDING_STATE_TIME_WIDTH, "0");
+  const order = String(sequence++).padStart(PENDING_STATE_SEQUENCE_WIDTH, "0");
+  const file = join3(directory, `${time}-${order}-${process.pid}${PENDING_STATE_FILE_SUFFIX}`);
+  for (let attempt = 1; ; attempt++) {
+    try {
+      mkdirSync(directory, { recursive: true, mode: STATE_PRIVATE_DIR_MODE });
+      publishByRename(file, JSON.stringify(patch), PENDING_STATE_TEMP_SUFFIX, STATE_PRIVATE_FILE_MODE);
+      return;
+    } catch (error) {
+      if (attempt >= PENDING_STATE_WRITE_ATTEMPTS)
+        throw error;
+    }
+  }
+}
+function readPending(stateFilePath) {
+  const directory = pendingDirectory(stateFilePath);
+  const files = [];
+  const patches = [];
+  for (const name of names(directory).filter((n2) => n2.endsWith(PENDING_STATE_FILE_SUFFIX)).toSorted()) {
+    const file = join3(directory, name);
+    files.push(file);
+    try {
+      patches.push(JSON.parse(readFileSync2(file, "utf-8")));
+    } catch {
+      continue;
+    }
+  }
+  return { files, patches };
+}
+function hasRecentPending(stateFilePath) {
+  const directory = pendingDirectory(stateFilePath);
+  return names(directory).some((name) => {
+    try {
+      return name.endsWith(PENDING_STATE_FILE_SUFFIX) && Date.now() - statSync(join3(directory, name)).mtimeMs < STATE_LOCK_BUSY_MEMORY_MS;
+    } catch {
+      return false;
+    }
+  });
+}
+function removePending(stateFilePath, files) {
+  const directory = pendingDirectory(stateFilePath);
+  for (const file of files)
+    rmSync(file, { force: true });
+  for (const name of names(directory)) {
+    if (name.endsWith(PENDING_STATE_FILE_SUFFIX))
+      continue;
+    const file = join3(directory, name);
+    try {
+      if (Date.now() - statSync(file).mtimeMs > PENDING_STATE_ABANDONED_MS)
+        rmSync(file, { force: true });
+    } catch {
+      continue;
+    }
+  }
+  if (names(directory).length > 0)
+    return;
+  try {
+    rmdirSync(directory);
+  } catch {
+    return;
+  }
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/state-store.js
+function createStateStore(options) {
+  const { path: path3 } = options;
+  const warn = options.warn ?? console.warn;
+  function read() {
+    const { patches } = readPending(path3);
+    return applyPatches(readStateFile(path3), patches);
+  }
+  async function update(fn) {
+    const waitMs = hasRecentPending(path3) ? STATE_LOCK_PROBE_MS : STATE_LOCK_WAIT_MS;
+    const ran = await withStateFileLock(path3, warn, () => {
+      const { files, patches } = readPending(path3);
+      const current = readStateFile(path3, () => setAsideCorruptState(path3, warn));
+      publishState(path3, fn(applyPatches(current, patches)));
+      removePending(path3, files);
+    }, waitMs);
+    if (ran)
+      return;
+    const before = read();
+    writePending(path3, diffState(before, fn(before)));
+  }
+  return { read, update };
+}
+function readStateFile(path3, onUnparseable) {
+  let raw;
+  try {
+    raw = readFileSync3(path3, STATE_FILE_ENCODING);
+  } catch {
+    return {};
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    return isPlainRecord(parsed) ? parsed : {};
+  } catch {
+    onUnparseable?.();
+    return {};
+  }
+}
+function setAsideCorruptState(path3, warn) {
+  try {
+    renameSync2(path3, `${path3}${STATE_CORRUPT_SUFFIX}`);
+  } catch {
+  }
+  warn(STATE_CORRUPT_WARNING);
+}
+function publishState(path3, state) {
+  publishByRename(path3, JSON.stringify(state, null, 2), STATE_TEMP_SUFFIX, STATE_PRIVATE_FILE_MODE);
+}
+async function withStateFileLock(path3, warn, callback, waitMs) {
+  let lock;
+  try {
+    lock = await acquireCompatibleDirectoryFileLock(path3, { timeoutMs: waitMs });
+  } catch (error) {
+    if (!(error instanceof FileLockTimeoutError))
+      throw error;
+    warn(STATE_LOCK_BUSY_WARNING);
+    return false;
+  }
+  try {
+    await callback();
+  } finally {
+    try {
+      await lock.release();
+    } catch (error) {
+      warn(`${STATE_LOCK_RELEASE_WARNING}: ${error}`);
+    }
+  }
+  return true;
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/state-claim.js
 import { mkdirSync as mkdirSync2 } from "node:fs";
 import { dirname as dirname5 } from "node:path";
+async function claimStateEntry(path3, key, windowMs) {
+  mkdirSync2(dirname5(path3), { recursive: true, mode: STATE_PRIVATE_DIR_MODE });
+  const lock = await tryAcquireFileLock(`${path3}${STATE_CLAIM_SUFFIX}`);
+  if (lock === void 0)
+    return false;
+  try {
+    const store = createStateStore({ path: path3, warn: () => void 0 });
+    const now = Date.now();
+    const age = now - (store.read()[key]?.at ?? -Infinity);
+    if (age > -STATE_CLAIM_SKEW_MS && age < windowMs)
+      return false;
+    await store.update((state) => ({ ...state, [key]: { at: now } }));
+    return true;
+  } finally {
+    await lock.release();
+  }
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/capture/paths.js
 import { createHash } from "node:crypto";
 import { resolve as resolve3, join as join4 } from "node:path";
+function validateIntegration(value) {
+  if (!CAPTURE_INTEGRATION.test(value))
+    throw new TypeError("Invalid integration namespace");
+}
+function validateIdentifier(value, name) {
+  if (value.length === 0 || Buffer.byteLength(value, "utf8") > CAPTURE_MAX_IDENTIFIER_BYTES || hasControlCharacter(value)) {
+    throw new TypeError(`Invalid ${name}`);
+  }
+}
+function hasControlCharacter(value) {
+  for (const character of value) {
+    const codePoint = character.codePointAt(0);
+    if (codePoint !== void 0 && (codePoint < 32 || codePoint === 127))
+      return true;
+  }
+  return false;
+}
+function identifierHash(value) {
+  return createHash("sha256").update(value).digest("hex");
+}
+function captureRoot(storage) {
+  return typeof storage === "string" ? resolve3(storage) : storage.root;
+}
+function captureDirectory(storage) {
+  const directory = typeof storage === "string" ? CAPTURE_TURNS_DIRECTORY : storage.directory;
+  if (directory !== CAPTURE_TURNS_DIRECTORY && directory !== CAPTURE_JOBS_DIRECTORY)
+    throw new TypeError(CAPTURE_STORAGE_DIRECTORY_MESSAGE);
+  return directory;
+}
+function sessionSegments(sessionHash) {
+  return [CAPTURE_SESSIONS_DIRECTORY, sessionHash];
+}
+function eventSegments(storage, scope) {
+  const segments = [...sessionSegments(identifierHash(scope.sessionId)), captureDirectory(storage)];
+  return captureDirectory(storage) === CAPTURE_TURNS_DIRECTORY ? [...segments, identifierHash(scope.turnId)] : segments;
+}
+function sessionsDirectory(root, integration) {
+  validateIntegration(integration);
+  return join4(captureRoot(root), CAPTURE_SESSIONS_DIRECTORY);
+}
+function turnsDirectory(root, integration, sessionHash) {
+  return join4(sessionsDirectory(root, integration), sessionHash, captureDirectory(root));
+}
+function eventsDirectory(turns, turnHash) {
+  return join4(turns, turnHash);
+}
+function eventPath(root, scope) {
+  const eventId = captureDirectory(root) === CAPTURE_TURNS_DIRECTORY ? scope.eventId : JSON.stringify([scope.turnId, scope.eventId]);
+  return join4(captureRoot(root), ...eventSegments(root, scope), `${identifierHash(eventId)}${CAPTURE_FILE_EXTENSION}`);
+}
+function recordLockPath(root, scope) {
+  const path3 = eventPath(root, scope);
+  return `${path3.slice(0, -CAPTURE_FILE_EXTENSION.length)}${CAPTURE_LOCK_EXTENSION}`;
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/capture/utils/atomic-file.js
 import { constants as fsConstants } from "node:fs";
 import { chmod as chmod2, link as link2, lstat as lstat3, mkdir as mkdir3, open as open2, rename as rename4, unlink as unlink4 } from "node:fs/promises";
 import { dirname as dirname6, isAbsolute, join as join5, relative, sep } from "node:path";
 import { randomUUID as randomUUID5 } from "node:crypto";
+async function ensurePrivateDirectory(root, segments) {
+  return retryRemovedDirectory(() => createPrivateDirectory(root, segments));
+}
+async function retryRemovedDirectory(operation) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await operation();
+    } catch (error) {
+      const code = errorCode(error);
+      if (!CAPTURE_REMOVED_DIRECTORY_CODES.some((removed) => removed === code) || attempt >= CAPTURE_DIRECTORY_SETUP_ATTEMPTS)
+        throw error;
+    }
+  }
+}
+async function createPrivateDirectory(root, segments) {
+  await mkdir3(root, { recursive: true, mode: CAPTURE_DIRECTORY_MODE });
+  const rootInfo = await lstat3(root);
+  if (!rootInfo.isDirectory() || rootInfo.isSymbolicLink())
+    throw new Error("Capture root must be a real directory");
+  let current = root;
+  for (const segment of segments) {
+    current = join5(current, segment);
+    try {
+      await mkdir3(current, { mode: CAPTURE_DIRECTORY_MODE });
+    } catch (error) {
+      if (errorCode(error) !== FILE_EXISTS_CODE)
+        throw error;
+    }
+    const info = await lstat3(current);
+    if (!info.isDirectory() || info.isSymbolicLink())
+      throw new Error("Capture path contains a non-directory");
+    await chmod2(current, CAPTURE_DIRECTORY_MODE);
+    const checked = await lstat3(current);
+    if (!checked.isDirectory() || checked.isSymbolicLink())
+      throw new Error("Capture path changed during setup");
+  }
+  return current;
+}
+async function publishExclusive(path3, contents, beforeCommit) {
+  const directory = dirname6(path3);
+  const stagingPath = join5(directory, `.${randomUUID5()}.tmp`);
+  const handle = await open2(stagingPath, "wx", CAPTURE_FILE_MODE);
+  try {
+    await handle.writeFile(contents, "utf8");
+    await handle.chmod(CAPTURE_FILE_MODE);
+    await handle.sync();
+  } finally {
+    await handle.close();
+  }
+  try {
+    beforeCommit?.();
+    await link2(stagingPath, path3);
+    await syncDirectory(directory);
+    return true;
+  } catch (error) {
+    if (errorCode(error) === FILE_EXISTS_CODE)
+      return false;
+    throw error;
+  } finally {
+    await unlink4(stagingPath).catch((error) => {
+      if (errorCode(error) !== FILE_MISSING_CODE)
+        throw error;
+    });
+  }
+}
+async function replacePrivateFile(root, path3, contents, beforeCommit) {
+  if (!await hasRealParentDirectories(root, path3))
+    throw new Error("Capture record parent directory is missing");
+  const original = await lstat3(path3);
+  if (!original.isFile() || original.isSymbolicLink() || !hasPrivateFileMode(original.mode)) {
+    throw new Error("Capture record must be a private regular file");
+  }
+  const directory = dirname6(path3);
+  const stagingPath = join5(directory, `.${randomUUID5()}.tmp`);
+  let handle;
+  let stagingCreated = false;
+  let operationFailed = false;
+  let operationError;
+  try {
+    handle = await open2(stagingPath, "wx", CAPTURE_FILE_MODE);
+    stagingCreated = true;
+    await handle.writeFile(contents, "utf8");
+    await handle.chmod(CAPTURE_FILE_MODE);
+    await handle.sync();
+    await handle.close();
+    handle = void 0;
+    const current = await lstat3(path3);
+    if (!current.isFile() || current.isSymbolicLink() || current.dev !== original.dev || current.ino !== original.ino || !hasPrivateFileMode(current.mode)) {
+      throw new Error("Capture record changed during replacement");
+    }
+    await beforeCommit?.();
+    await rename4(stagingPath, path3);
+    await syncDirectory(directory);
+  } catch (error) {
+    operationFailed = true;
+    operationError = error;
+  }
+  const cleanupErrors = [];
+  if (handle !== void 0) {
+    try {
+      await handle.close();
+    } catch (error) {
+      cleanupErrors.push(error);
+    }
+  }
+  if (stagingCreated) {
+    try {
+      await unlink4(stagingPath);
+    } catch (error) {
+      if (errorCode(error) !== FILE_MISSING_CODE)
+        cleanupErrors.push(error);
+    }
+  }
+  if (operationFailed && cleanupErrors.length > 0)
+    throw new AggregateError([operationError, ...cleanupErrors], "Capture replacement failed");
+  if (operationFailed)
+    throw operationError;
+  if (cleanupErrors.length === 1)
+    throw cleanupErrors[0];
+  if (cleanupErrors.length > 1)
+    throw new AggregateError(cleanupErrors, "Capture replacement cleanup failed");
+}
+function hasPrivateFileMode(mode) {
+  return process.platform === WINDOWS_PLATFORM || (mode & 63) === 0;
+}
+async function readPrivateFile(root, path3) {
+  if (!await hasRealParentDirectories(root, path3))
+    return void 0;
+  let handle;
+  try {
+    const info = await lstat3(path3);
+    if (!info.isFile() || info.isSymbolicLink())
+      throw new Error("Capture record must be a regular file");
+    handle = await open2(path3, fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0));
+  } catch (error) {
+    if (errorCode(error) === FILE_MISSING_CODE)
+      return void 0;
+    throw error;
+  }
+  try {
+    if (!(await handle.stat()).isFile())
+      throw new Error("Capture record must be a regular file");
+    return await handle.readFile("utf8");
+  } finally {
+    await handle.close();
+  }
+}
+async function hasRealParentDirectories(root, path3) {
+  const relativeDirectory = relative(root, dirname6(path3));
+  if (relativeDirectory === ".." || relativeDirectory.startsWith(`..${sep}`) || isAbsolute(relativeDirectory)) {
+    throw new Error("Capture path is outside storage root");
+  }
+  const directories = [root];
+  let current = root;
+  for (const segment of relativeDirectory.split(sep).filter(Boolean)) {
+    current = join5(current, segment);
+    directories.push(current);
+  }
+  for (const directory of directories) {
+    let info;
+    try {
+      info = await lstat3(directory);
+    } catch (error) {
+      if (errorCode(error) === FILE_MISSING_CODE)
+        return false;
+      throw error;
+    }
+    if (!info.isDirectory() || info.isSymbolicLink())
+      throw new Error("Capture path contains a non-directory");
+  }
+  return true;
+}
+async function syncDirectory(path3) {
+  if (process.platform === WINDOWS_PLATFORM)
+    return;
+  const handle = await open2(path3, fsConstants.O_RDONLY | (fsConstants.O_DIRECTORY ?? 0) | (fsConstants.O_NOFOLLOW ?? 0));
+  try {
+    await handle.sync();
+  } finally {
+    await handle.close();
+  }
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/utils/files/private-directory.js
 import { lstat as lstat4, readdir as readdir2 } from "node:fs/promises";
 import { isAbsolute as isAbsolute2, join as join6, relative as relative2, resolve as resolve4, sep as sep2 } from "node:path";
+async function listPrivateDirectory(root, directory) {
+  const storageRoot = resolve4(root);
+  const target = resolve4(directory);
+  const relativePath = relative2(storageRoot, target);
+  if (relativePath === ".." || relativePath.startsWith(`..${sep2}`) || isAbsolute2(relativePath)) {
+    throw new Error("Private directory is outside storage root");
+  }
+  let current = storageRoot;
+  for (const segment of ["", ...relativePath.split(sep2).filter(Boolean)]) {
+    if (segment)
+      current = join6(current, segment);
+    const info = await lstatDirectory(current);
+    if (!info)
+      return void 0;
+    if (!info.isDirectory() || info.isSymbolicLink())
+      throw new Error("Private path contains a non-directory");
+  }
+  const entries = await readdir2(target, { withFileTypes: true });
+  const finalInfo = await lstat4(target);
+  if (!finalInfo.isDirectory() || finalInfo.isSymbolicLink())
+    throw new Error("Private path changed during enumeration");
+  return entries;
+}
+async function lstatDirectory(path3) {
+  try {
+    return await lstat4(path3);
+  } catch (error) {
+    if (errorCode(error) === FILE_MISSING_CODE)
+      return void 0;
+    throw error;
+  }
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/capture/scope.js
+function scopeOf(value) {
+  return {
+    integration: value.integration,
+    sessionId: value.sessionId,
+    turnId: value.turnId,
+    eventId: value.eventId
+  };
+}
+function scopeKey(scope) {
+  return JSON.stringify([scope.integration, scope.sessionId, scope.turnId, scope.eventId]);
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/utils/compare.js
+function compareText(left, right) {
+  if (left === right)
+    return 0;
+  return left < right ? -1 : 1;
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/capture/order.js
+function compareCaptureOrder(left, right) {
+  if (left.capturedAtMs !== right.capturedAtMs)
+    return left.capturedAtMs < right.capturedAtMs ? -1 : 1;
+  return compareText(left.eventId, right.eventId);
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/capture/utils/digest.js
 import { createHash as createHash2 } from "node:crypto";
+function captureContentDigest(record) {
+  if ("contentDigest" in record && record.contentDigest !== void 0)
+    return record.contentDigest;
+  const content = { ...record };
+  delete content.version;
+  delete content.capturedAtMs;
+  delete content.delivery;
+  delete content.destinationRoutes;
+  return createHash2("sha256").update(canonicalJson(content)).digest("hex");
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/capture/settled.js
+function withoutSentContent(record, delivery) {
+  const destinations = Object.keys(record.destinationRoutes ?? {});
+  if (destinations.length === 0 || destinations.some((id) => delivery.outcomes[id] === void 0))
+    return record;
+  const payload = record.normalizedPayload;
+  if (!isPlainRecord(payload) || payload.operation !== "post" || !isPlainRecord(payload.run))
+    return record;
+  const { inputs, outputs, ...run } = payload.run;
+  const evidence = isPlainRecord(record.turnEvidence) ? record.turnEvidence : {};
+  const keepsInputs = record.runId === evidence.rootRunId;
+  if (outputs === void 0 && keepsInputs)
+    return record;
+  return {
+    ...record,
+    contentDigest: record.contentDigest ?? captureContentDigest(record),
+    normalizedPayload: {
+      ...payload,
+      run: { ...run, inputs: keepsInputs ? inputs : {} }
+    }
+  };
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/capture/markers.js
 import { lstat as lstat5 } from "node:fs/promises";
 import { basename, dirname as dirname7, join as join7 } from "node:path";
+function markerPath(root, scope) {
+  const path3 = eventPath(root, scope);
+  return join7(dirname7(path3), `${basename(eventPath(root, scope), CAPTURE_FILE_EXTENSION)}${CAPTURE_MARKER_SUFFIX}`);
+}
+function turnMarkerPath(root, scope) {
+  return join7(dirname7(eventPath(root, scope)), CAPTURE_TURN_MARKER_FILE);
+}
+function needsMarker(record) {
+  const outcomes = Object.values(record.delivery?.outcomes ?? {});
+  return outcomes.length === 0 || outcomes.some(({ outcome }) => outcome === "dropped");
+}
+function markerOf(records) {
+  return {
+    version: CAPTURE_MARKER_VERSION,
+    entries: Object.fromEntries(records.map((record) => [
+      identifierHash(record.eventId),
+      { runId: record.runId, outcomes: record.delivery?.outcomes ?? {} }
+    ])),
+    unsettled: {
+      outcome: "dropped",
+      reason: CAPTURE_MARKER_REMOVED_REASON,
+      recordedAt: (/* @__PURE__ */ new Date()).toISOString()
+    }
+  };
+}
+async function writeOutcomeMarker(root, scope, record) {
+  if (!needsMarker(record))
+    return;
+  await publishExclusive(markerPath(root, scope), JSON.stringify(markerOf([record])));
+}
+async function writeTurnMarker(root, records, settled) {
+  const [first] = records;
+  if (first === void 0)
+    return;
+  const path3 = turnMarkerPath(root, first);
+  const previous = await readMarker(root, path3);
+  const fresh = markerOf(records);
+  const marker = {
+    ...fresh,
+    entries: { ...previous?.entries, ...fresh.entries },
+    ...(settled ?? previous?.settled) === void 0 ? {} : { settled: settled ?? previous?.settled }
+  };
+  if (previous === void 0)
+    await publishExclusive(path3, JSON.stringify(marker));
+  else
+    await replacePrivateFile(captureRoot(root), path3, JSON.stringify(marker));
+}
+async function readSettledTurn(root, scope) {
+  const marker = await readMarker(root, join7(captureRoot(root), ...eventSegments(root, scope), CAPTURE_TURN_MARKER_FILE));
+  return marker?.settled;
+}
+function isOutcome(value) {
+  return isPlainRecord(value) && (value["outcome"] === "delivered" || value["outcome"] === "dropped") && typeof value["recordedAt"] === "string";
+}
+function isMarkerEntry(value) {
+  return isPlainRecord(value) && typeof value["runId"] === "string" && isPlainRecord(value["outcomes"]) && Object.values(value["outcomes"]).every(isOutcome);
+}
+function isSettledTurn(value) {
+  return isPlainRecord(value) && typeof value["rootRunId"] === "string" && isPlainRecord(value["attribution"]) && Object.values(value["attribution"]).every((entry) => typeof entry === "string");
+}
+function isMarker(value) {
+  return value["version"] === CAPTURE_MARKER_VERSION && isPlainRecord(value["entries"]) && Object.values(value["entries"]).every(isMarkerEntry) && isOutcome(value["unsettled"]) && (value["settled"] === void 0 || isSettledTurn(value["settled"]));
+}
+function parseMarker(contents) {
+  try {
+    const value = parseJsonObject(contents, CAPTURE_MARKER_INVALID_MESSAGE);
+    return isMarker(value) ? value : void 0;
+  } catch {
+    return void 0;
+  }
+}
+async function readMarker(root, path3) {
+  const contents = await readPrivateFile(captureRoot(root), path3);
+  if (contents === void 0)
+    return void 0;
+  const marker = parseMarker(contents);
+  if (marker !== void 0)
+    return marker;
+  console.warn(CAPTURE_MARKER_INVALID_WARNING, basename(path3));
+  await removeFileIfPresent(path3);
+  return void 0;
+}
+async function readMarkerOutcome(root, scope, destination) {
+  for (const path3 of [markerPath(root, scope), turnMarkerPath(root, scope)]) {
+    const marker = await readMarker(root, path3);
+    const entry = marker?.entries[identifierHash(scope.eventId)];
+    if (marker !== void 0 && entry !== void 0)
+      return entry.outcomes[destination] ?? marker.unsettled;
+  }
+  return void 0;
+}
+async function readDroppedRunIds(root, scope) {
+  const runIds = /* @__PURE__ */ new Set();
+  const directory = join7(captureRoot(root), ...eventSegments(root, scope));
+  for (const path3 of await markersIn(root, directory)) {
+    const marker = await readMarker(root, path3);
+    for (const { runId, outcomes } of Object.values(marker?.entries ?? {})) {
+      if (Object.values(outcomes).every(({ outcome }) => outcome === "dropped"))
+        runIds.add(runId);
+    }
+  }
+  return runIds;
+}
+async function forgetTurnMarkers(root, scope) {
+  const paths = captureDirectory(root) === CAPTURE_JOBS_DIRECTORY ? [markerPath(root, scope)] : await markersIn(root, dirname7(eventPath(root, scope)));
+  for (const path3 of paths)
+    await removeFileIfPresent(path3);
+}
+async function markersIn(root, directory) {
+  return (await listPrivateDirectory(captureRoot(root), directory) ?? []).filter((entry) => entry.isFile() && CAPTURE_MARKER_FILE.test(entry.name)).map((entry) => join7(directory, entry.name));
+}
+async function removeStaleMarkers(root, integration, modifiedBeforeMs) {
+  const sessions = sessionsDirectory(root, integration);
+  let removed = 0;
+  for (const session of await listPrivateDirectory(captureRoot(root), sessions) ?? []) {
+    if (!session.isDirectory() || !CAPTURE_HASH.test(session.name))
+      continue;
+    const turns = turnsDirectory(root, integration, session.name);
+    const directories = captureDirectory(root) === CAPTURE_JOBS_DIRECTORY ? [turns] : (await listPrivateDirectory(captureRoot(root), turns) ?? []).filter((turn) => turn.isDirectory() && CAPTURE_HASH.test(turn.name)).map((turn) => eventsDirectory(turns, turn.name));
+    for (const directory of directories) {
+      removed += await removeOldMarkers(root, directory, modifiedBeforeMs);
+      await removeEmptyAncestors(directory, captureRoot(root));
+    }
+  }
+  return removed;
+}
+async function removeOldMarkers(root, directory, modifiedBeforeMs) {
+  let removed = 0;
+  for (const path3 of await markersIn(root, directory)) {
+    const info = await lstat5(path3).catch((error) => {
+      if (errorCode(error) === FILE_MISSING_CODE)
+        return void 0;
+      throw error;
+    });
+    if (info === void 0 || info.mtimeMs >= modifiedBeforeMs)
+      continue;
+    if (await removeFileIfPresent(path3))
+      removed += 1;
+  }
+  return removed;
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/capture/capture-store.js
+function createCaptureStore(root, directory = CAPTURE_TURNS_DIRECTORY) {
+  const storageRoot = { root: resolve5(root), directory };
+  captureDirectory(storageRoot);
+  return {
+    capture: (input) => captureEvent(storageRoot, input),
+    read: (scope) => readCapture(storageRoot, scope),
+    async enumerate(integration, sessionId) {
+      validateIntegration(integration);
+      validateIdentifier(sessionId, "session ID");
+      return enumerateTurns(storageRoot, integration, identifierHash(sessionId), () => true);
+    },
+    async enumerateTurn(integration, sessionId, turnId) {
+      validateIntegration(integration);
+      validateIdentifier(sessionId, "session ID");
+      validateIdentifier(turnId, "turn ID");
+      const turnHash = identifierHash(turnId);
+      return enumerateTurns(storageRoot, integration, identifierHash(sessionId), (name) => name === turnHash);
+    },
+    enumerateSessions: (integration) => enumerateIntegrationSessions(storageRoot, integration),
+    forEachSession: (integration, visit) => visitIntegrationSessions(storageRoot, integration, visit),
+    recordRetry: (scope, destination, retry) => recordRetryState(storageRoot, scope, destination, retry),
+    recordOutcome: (input) => recordDeliveryOutcome(storageRoot, input),
+    readOutcome: (scope, destination) => readDeliveryOutcome(storageRoot, scope, destination),
+    remove: (scope, options) => removeCapture(storageRoot, scope, options),
+    removeTurn: (records, settled) => removeTurnWithMarker(storageRoot, records, settled),
+    readSettledTurn: (integration, sessionId, turnId) => readSettledTurn(storageRoot, { integration, sessionId, turnId }),
+    readDroppedRunIds: (integration, sessionId, turnId) => readDroppedRunIds(storageRoot, { integration, sessionId, turnId }),
+    removeStaleMarkers: (integration, modifiedBeforeMs) => removeStaleMarkers(storageRoot, integration, modifiedBeforeMs)
+  };
+}
+function buildCaptureRecord(input) {
+  validateScope(input);
+  const dependencies = normalizeDependencies(input.dependencies, input);
+  validateIdentifier(input.runId, "run ID");
+  validateIdentifier(input.destinationFingerprint, "destination fingerprint");
+  validateIdentifier(input.eventKind, "event kind");
+  return {
+    version: CAPTURE_RECORD_VERSION,
+    capturedAtMs: Date.now(),
+    integration: input.integration,
+    sessionId: input.sessionId,
+    turnId: input.turnId,
+    eventId: input.eventId,
+    runId: input.runId,
+    destinationFingerprint: input.destinationFingerprint,
+    eventKind: input.eventKind,
+    normalizedPayload: canonicalValue(input.normalizedPayload, /* @__PURE__ */ new Set()),
+    turnEvidence: canonicalValue(input.turnEvidence, /* @__PURE__ */ new Set()),
+    metadataProvenance: canonicalValue(input.metadataProvenance, /* @__PURE__ */ new Set()),
+    ...input.sourceAgeStartedAtMs === void 0 ? {} : {
+      sourceAgeStartedAtMs: requireSafeEpochMilliseconds(input.sourceAgeStartedAtMs, "Source age")
+    },
+    ...dependencies === void 0 ? {} : { dependencies },
+    ...input.destinationRoutes === void 0 ? {} : { destinationRoutes: normalizeDestinationRoutes(input.destinationRoutes) }
+  };
+}
+async function publishCapture(root, input, record, contents) {
+  const path3 = eventPath(root, input);
+  return withRecordLock(root, input, async () => {
+    const published = await retryRemovedDirectory(async () => {
+      await ensureEventDirectory(root, input.integration, input.sessionId, input.turnId);
+      return publishExclusive(path3, contents);
+    });
+    if (published)
+      return { status: "published", record };
+    const previous = await readRecord(root, path3);
+    if (previous === void 0)
+      return {
+        status: "failed",
+        code: "STORAGE_FAILED",
+        message: "Published event disappeared"
+      };
+    if (!sameScope(previous, input))
+      return { status: "conflict" };
+    return sameCapture(previous, record) ? { status: "duplicate", record: previous } : { status: "conflict" };
+  });
+}
+async function captureEvent(root, input) {
+  let record;
+  let contents;
+  try {
+    record = buildCaptureRecord(input);
+    contents = canonicalJson(record);
+  } catch (error) {
+    return failure("SERIALIZATION_FAILED", error);
+  }
+  try {
+    return await publishCapture(root, input, record, contents);
+  } catch (error) {
+    return failure("STORAGE_FAILED", error);
+  }
+}
+async function readCapture(root, scope) {
+  validateScope(scope);
+  const record = await readRecord(root, eventPath(root, scope));
+  if (record === void 0)
+    return void 0;
+  if (!sameScope(record, scope))
+    throw new Error(CAPTURE_NAMESPACE_MISMATCH_MESSAGE);
+  return record;
+}
+async function enumerateIntegrationSessions(root, integration) {
+  const sessions = [];
+  await visitIntegrationSessions(root, integration, async (session) => {
+    sessions.push(session);
+  });
+  return sessions.toSorted((left, right) => left.sessionId === right.sessionId ? 0 : left.sessionId < right.sessionId ? -1 : 1);
+}
+async function visitIntegrationSessions(root, integration, visit) {
+  validateIntegration(integration);
+  for (const directory of await listPrivateDirectory(captureRoot(root), sessionsDirectory(root, integration)) ?? []) {
+    if (!directory.isDirectory() || !CAPTURE_HASH.test(directory.name))
+      continue;
+    const captures = await enumerateTurns(root, integration, directory.name, () => true);
+    if (captures.length > 0)
+      await visit({ sessionId: captures[0].record.sessionId, captures });
+  }
+}
+async function recordRetryState(root, scope, destination, retry) {
+  validateScope(scope);
+  validateIdentifier(destination, "destination");
+  requireNonNegativeInteger(retry.failures, "Delivery failures");
+  requireSafeEpochMilliseconds(retry.notBeforeMs, "Retry time");
+  if (retry.recordedAtMs !== void 0)
+    requireSafeEpochMilliseconds(retry.recordedAtMs, "Retry record time");
+  await withRecordLock(root, scope, async (lock) => {
+    const path3 = eventPath(root, scope);
+    const record = await readRecord(root, path3);
+    if (record === void 0)
+      throw new Error(CAPTURE_RETRY_LOST_MESSAGE);
+    const delivery = deliveryOf(record);
+    await saveDelivery(root, path3, record, { ...delivery, retries: { ...delivery.retries, [destination]: retry } }, lock);
+  });
+}
+function validateOutcomeInput(input) {
+  validateScope(input);
+  validateIdentifier(input.destination, "destination");
+  if (input.outcome !== "delivered" && input.outcome !== "dropped")
+    throw new TypeError(CAPTURE_OUTCOME_INVALID_MESSAGE);
+  if (input.reason !== void 0)
+    validateIdentifier(input.reason, "outcome reason");
+}
+async function recordDeliveryOutcome(root, input) {
+  try {
+    validateOutcomeInput(input);
+    return await withRecordLock(root, input, async (lock) => {
+      const path3 = eventPath(root, input);
+      const record = await readRecord(root, path3);
+      if (record === void 0)
+        return { status: "missing-capture" };
+      const delivery = deliveryOf(record);
+      const previous = delivery.outcomes[input.destination];
+      if (previous !== void 0)
+        return sameOutcome(previous, input) ? { status: "duplicate", receipt: receiptOf(input, previous) } : { status: "conflict" };
+      const outcome = {
+        outcome: input.outcome,
+        ...input.reason === void 0 ? {} : { reason: input.reason },
+        recordedAt: (/* @__PURE__ */ new Date()).toISOString()
+      };
+      const settled = {
+        ...delivery,
+        outcomes: { ...delivery.outcomes, [input.destination]: outcome }
+      };
+      await saveDelivery(root, path3, withoutSentContent(record, settled), settled, lock);
+      return { status: "recorded", receipt: receiptOf(input, outcome) };
+    });
+  } catch (error) {
+    return failure("STORAGE_FAILED", error);
+  }
+}
+async function readDeliveryOutcome(root, scope, destination) {
+  try {
+    validateScope(scope);
+    validateIdentifier(destination, "destination");
+    const record = await readRecord(root, eventPath(root, scope));
+    if (record === void 0) {
+      const removed = await readMarkerOutcome(root, scope, destination);
+      return removed === void 0 ? { status: "missing-capture" } : { status: "settled", receipt: receiptOf({ ...scope, destination }, removed) };
+    }
+    if (!sameScope(record, scope))
+      throw new Error(CAPTURE_NAMESPACE_MISMATCH_MESSAGE);
+    const outcome = record.delivery?.outcomes[destination];
+    return outcome === void 0 ? { status: "pending" } : { status: "settled", receipt: receiptOf({ ...scope, destination }, outcome) };
+  } catch (error) {
+    return failure("STORAGE_FAILED", error);
+  }
+}
+async function removeTurnWithMarker(root, records, settled) {
+  await writeTurnMarker(root, records, settled);
+  for (const record of records)
+    await removeCapture(root, scopeOf(record), {}, false);
+}
+async function removeCapture(root, scope, options = {}, leaveMarker = true) {
+  validateScope(scope);
+  await withRecordLock(root, scope, async () => {
+    const path3 = eventPath(root, scope);
+    const record = options.forgetTurn || !leaveMarker ? void 0 : await readRecord(root, path3);
+    if (record !== void 0 && captureDirectory(root) === CAPTURE_TURNS_DIRECTORY)
+      await writeOutcomeMarker(root, scope, record);
+    await removeFileIfPresent(path3);
+  });
+  if (options.forgetTurn)
+    await forgetTurnMarkers(root, scope);
+  await removeEmptyLockFolders(recordLockPath(root, scope), captureRoot(root));
+  await removeEmptyAncestors(dirname8(eventPath(root, scope)), captureRoot(root));
+}
+async function saveDelivery(root, path3, record, delivery, lock) {
+  await replacePrivateFile(captureRoot(root), path3, canonicalJson({ ...record, delivery }), () => lock.assertHeld());
+}
+async function ensureEventDirectory(root, integration, sessionId, turnId) {
+  await ensurePrivateDirectory(captureRoot(root), eventSegments(root, { integration, sessionId, turnId }));
+}
+async function withRecordLock(root, scope, operation) {
+  validateScope(scope);
+  await ensurePrivateDirectory(captureRoot(root), eventSegments(root, scope));
+  return withFileLock(recordLockPath(root, scope), operation);
+}
+function compareCaptures(left, right) {
+  return compareCaptureOrder({ capturedAtMs: left.capturedAtMs, eventId: left.record.eventId }, { capturedAtMs: right.capturedAtMs, eventId: right.record.eventId });
+}
+async function enumerateTurns(root, integration, sessionHash, wanted) {
+  const turns = turnsDirectory(root, integration, sessionHash);
+  const captures = [];
+  if (captureDirectory(root) !== CAPTURE_TURNS_DIRECTORY)
+    return enumerateEvents(root, turns, integration, sessionHash, wanted);
+  for (const turn of await listPrivateDirectory(captureRoot(root), turns) ?? []) {
+    if (!turn.isDirectory() || !CAPTURE_HASH.test(turn.name) || !wanted(turn.name))
+      continue;
+    const eventDirectory = eventsDirectory(turns, turn.name);
+    captures.push(...await enumerateEvents(root, eventDirectory, integration, sessionHash, (turnHash) => turnHash === turn.name));
+  }
+  return captures.toSorted(compareCaptures);
+}
+async function enumerateEvents(root, directory, integration, sessionHash, wanted) {
+  const captures = [];
+  for (const event of await listPrivateDirectory(captureRoot(root), directory) ?? []) {
+    if (!event.isFile() || !CAPTURE_EVENT_FILE.test(event.name))
+      continue;
+    const path3 = join8(directory, event.name);
+    const record = await readEvent(root, path3);
+    if (record === void 0 || identifierHash(record.sessionId) !== sessionHash || eventPath(root, record) !== path3) {
+      if (record !== void 0)
+        await discardEvent(path3, "it does not match its folder");
+      continue;
+    }
+    if (record.integration !== integration || !wanted(identifierHash(record.turnId)))
+      continue;
+    const info = await lstat6(path3);
+    captures.push({ record, capturedAtMs: record.capturedAtMs, modifiedAtMs: info.mtimeMs });
+  }
+  return captures.toSorted(compareCaptures);
+}
+async function readEvent(root, path3) {
+  try {
+    return await readRecord(root, path3);
+  } catch (error) {
+    if (error instanceof CaptureRecordInvalidError)
+      await discardEvent(path3, describe(error));
+    else
+      console.warn(CAPTURE_SKIPPED_WARNING, `${basename2(path3)} (${describe(error)})`);
+    return void 0;
+  }
+}
+async function discardEvent(path3, reason) {
+  await removeFileIfPresent(path3);
+  console.warn(CAPTURE_UNREADABLE_WARNING, `${basename2(path3)} (${reason})`);
+}
+function sameCapture(left, right) {
+  return captureContentDigest(left) === captureContentDigest(right);
+}
+function deliveryOf(record) {
+  return record.delivery ?? { retries: {}, outcomes: {} };
+}
+function receiptOf(scope, outcome) {
+  return {
+    integration: scope.integration,
+    sessionId: scope.sessionId,
+    turnId: scope.turnId,
+    eventId: scope.eventId,
+    destination: scope.destination,
+    ...outcome
+  };
+}
+function sameOutcome(outcome, input) {
+  return outcome.outcome === input.outcome && outcome.reason === input.reason;
+}
+async function readRecord(root, path3) {
+  const contents = await readPrivateFile(captureRoot(root), path3);
+  if (contents === void 0)
+    return void 0;
+  let value;
+  try {
+    value = parseJsonObject(contents, "Invalid storage record");
+  } catch (error) {
+    throw new CaptureRecordInvalidError(describe(error));
+  }
+  if (typeof value.version === "number" && value.version !== CAPTURE_RECORD_VERSION)
+    throw new CaptureRecordVersionError(`${CAPTURE_VERSION_UNSUPPORTED_MESSAGE} ${value.version}`);
+  try {
+    return validateRecord(value);
+  } catch (error) {
+    throw new CaptureRecordInvalidError(describe(error));
+  }
+}
+function validateRecord(value) {
+  if (value.version !== CAPTURE_RECORD_VERSION || typeof value.capturedAtMs !== "number" || !Number.isSafeInteger(value.capturedAtMs) || !Number.isFinite(new Date(value.capturedAtMs).getTime()) || typeof value.integration !== "string" || typeof value.sessionId !== "string" || typeof value.turnId !== "string" || typeof value.eventId !== "string" || typeof value.runId !== "string" || typeof value.destinationFingerprint !== "string" || typeof value.eventKind !== "string" || !("normalizedPayload" in value) || !("turnEvidence" in value) || !("metadataProvenance" in value)) {
+    throw new Error(CAPTURE_RECORD_UNSUPPORTED_MESSAGE);
+  }
+  if ("sourceAgeStartedAtMs" in value) {
+    requireSafeEpochMilliseconds(value["sourceAgeStartedAtMs"], "Stored source age");
+  }
+  for (const [identifier, name] of [
+    [value.runId, "run ID"],
+    [value.destinationFingerprint, "destination fingerprint"],
+    [value.eventKind, "event kind"]
+  ]) {
+    validateIdentifier(identifier, name);
+  }
+  const scope = {
+    integration: value.integration,
+    sessionId: value.sessionId,
+    turnId: value.turnId,
+    eventId: value.eventId
+  };
+  validateScope(scope);
+  const dependencies = normalizeDependencies(value.dependencies, scope);
+  if ("destinationRoutes" in value)
+    normalizeDestinationRoutes(value.destinationRoutes);
+  const normalizedPayload = canonicalValue(value.normalizedPayload, /* @__PURE__ */ new Set());
+  const delivery = "delivery" in value ? readDelivery(value.delivery) : void 0;
+  return {
+    ...value,
+    normalizedPayload,
+    ...dependencies === void 0 ? {} : { dependencies },
+    ...delivery === void 0 ? {} : { delivery }
+  };
+}
+function readDelivery(value) {
+  const record = parseRecordObject(value, "delivery");
+  const retries = parseRecordObject(record.retries, "delivery retries");
+  const outcomes = parseRecordObject(record.outcomes, "delivery outcomes");
+  for (const [destination, retry] of Object.entries(retries)) {
+    validateIdentifier(destination, "destination");
+    const entry = parseRecordObject(retry, "delivery retry");
+    requireNonNegativeInteger(entry.failures, "Stored delivery failures");
+    requireSafeEpochMilliseconds(entry.notBeforeMs, "Stored retry time");
+    if (entry.recordedAtMs !== void 0)
+      requireSafeEpochMilliseconds(entry.recordedAtMs, "Stored retry record time");
+  }
+  for (const [destination, outcome] of Object.entries(outcomes)) {
+    validateIdentifier(destination, "destination");
+    const entry = parseRecordObject(outcome, "delivery outcome");
+    const recordedAt = new Date(String(entry.recordedAt));
+    if (entry.outcome !== "delivered" && entry.outcome !== "dropped" || "reason" in entry && typeof entry.reason !== "string" || !Number.isFinite(recordedAt.getTime()) || recordedAt.toISOString() !== entry.recordedAt)
+      throw new Error(CAPTURE_OUTCOME_UNSUPPORTED_MESSAGE);
+    if ("reason" in entry)
+      validateIdentifier(entry.reason, "outcome reason");
+  }
+  return { retries, outcomes };
+}
+function parseRecordObject(value, name) {
+  if (value === null || typeof value !== "object" || Array.isArray(value))
+    throw new Error(`${CAPTURE_FIELD_UNSUPPORTED_MESSAGE} ${name}`);
+  return value;
+}
+function validateScope(scope) {
+  validateIntegration(scope.integration);
+  validateIdentifier(scope.sessionId, "session ID");
+  validateIdentifier(scope.turnId, "turn ID");
+  validateIdentifier(scope.eventId, "event ID");
+}
+function normalizeDependencies(value, dependent) {
+  if (value === void 0)
+    return void 0;
+  if (!Array.isArray(value))
+    throw new TypeError(CAPTURE_DEPENDENCIES_INVALID_MESSAGE);
+  const seen = /* @__PURE__ */ new Set();
+  return value.map((item) => {
+    if (item === null || typeof item !== "object" || Array.isArray(item))
+      throw new TypeError(CAPTURE_DEPENDENCY_INVALID_MESSAGE);
+    const candidate = item;
+    if (typeof candidate.integration !== "string" || typeof candidate.sessionId !== "string" || typeof candidate.turnId !== "string" || typeof candidate.eventId !== "string") {
+      throw new TypeError(CAPTURE_DEPENDENCY_INVALID_MESSAGE);
+    }
+    const dependency = {
+      integration: candidate.integration,
+      sessionId: candidate.sessionId,
+      turnId: candidate.turnId,
+      eventId: candidate.eventId
+    };
+    validateScope(dependency);
+    if (dependency.integration !== dependent.integration)
+      throw new TypeError(CAPTURE_DEPENDENCY_INTEGRATION_MESSAGE);
+    if (sameScope(dependency, dependent))
+      throw new TypeError(CAPTURE_DEPENDENCY_SELF_MESSAGE);
+    const key = canonicalJson(dependency);
+    if (seen.has(key))
+      throw new TypeError(CAPTURE_DEPENDENCY_UNIQUE_MESSAGE);
+    seen.add(key);
+    return dependency;
+  });
+}
+function normalizeDestinationRoutes(value) {
+  if (value === null || typeof value !== "object" || Array.isArray(value))
+    throw new TypeError(CAPTURE_ROUTES_INVALID_MESSAGE);
+  const routes = {};
+  for (const [destination, route] of Object.entries(value)) {
+    validateIdentifier(destination, "destination");
+    if (route === null || typeof route !== "object" || Array.isArray(route))
+      throw new TypeError(CAPTURE_ROUTE_INVALID_MESSAGE);
+    const { projectName, agentId, sourceProjectName, ...extra } = route;
+    if (Object.keys(extra).length > 0)
+      throw new TypeError(CAPTURE_ROUTE_INVALID_MESSAGE);
+    if (typeof projectName !== "string")
+      throw new TypeError(CAPTURE_ROUTE_PROJECT_INVALID_MESSAGE);
+    validateIdentifier(projectName, "route project");
+    if (agentId !== void 0) {
+      if (typeof agentId !== "string")
+        throw new TypeError(CAPTURE_ROUTE_AGENT_INVALID_MESSAGE);
+      validateIdentifier(agentId, "route agent");
+    }
+    if (sourceProjectName !== void 0) {
+      if (typeof sourceProjectName !== "string")
+        throw new TypeError(CAPTURE_ROUTE_PROJECT_INVALID_MESSAGE);
+      validateIdentifier(sourceProjectName, "route project");
+    }
+    routes[destination] = {
+      projectName,
+      ...agentId === void 0 ? {} : { agentId },
+      ...sourceProjectName === void 0 ? {} : { sourceProjectName }
+    };
+  }
+  return routes;
+}
+function sameScope(record, scope) {
+  return record.integration === scope.integration && record.sessionId === scope.sessionId && record.turnId === scope.turnId && record.eventId === scope.eventId;
+}
+function failure(code, error) {
+  return {
+    status: "failed",
+    code: errorCode(error) ?? code,
+    message: error instanceof Error ? error.message : String(error)
+  };
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/utils/format.js
+function fillTemplate(template, values) {
+  return template.replace(TEMPLATE_PLACEHOLDER, (_match, key) => String(values[key]));
+}
+function sortedKeys(_key, value) {
+  if (value === null || typeof value !== "object" || Array.isArray(value))
+    return value;
+  return Object.fromEntries(Object.entries(value).toSorted(([left], [right]) => left.localeCompare(right)));
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/capture/account.js
+function isWaitingForOtherSetting(record, accountFingerprint) {
+  return record.destinationFingerprint !== accountFingerprint && Object.keys(record.delivery?.outcomes ?? {}).length === 0;
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/capture/expiry.js
+function liveTurnSpans(captures) {
+  const spans = /* @__PURE__ */ new Map();
+  for (const { record, capturedAtMs } of captures) {
+    if (record.sourceAgeStartedAtMs !== void 0)
+      continue;
+    const span = spans.get(record.turnId) ?? { firstMs: capturedAtMs, latestMs: capturedAtMs };
+    spans.set(record.turnId, {
+      firstMs: Math.min(span.firstMs, capturedAtMs),
+      latestMs: Math.max(span.latestMs, capturedAtMs)
+    });
+  }
+  return spans;
+}
+function expiryOf({ record, capturedAtMs }, spans, options) {
+  const span = spans.get(record.turnId);
+  if (record.sourceAgeStartedAtMs === void 0 && span !== void 0 && options.now - span.firstMs >= CAPTURE_TURN_CEILING_MS)
+    return "ceiling";
+  const startedAtMs = record.sourceAgeStartedAtMs ?? span?.latestMs ?? capturedAtMs;
+  return options.now - startedAtMs >= options.maxAgeMs ? "age" : void 0;
+}
+async function removeExpiredCaptures(options) {
+  let dropped = 0;
+  let pastCeiling = 0;
+  let otherSetting = 0;
+  let held = 0;
+  await options.store.forEachSession(options.integration, async ({ captures }) => {
+    const spans = liveTurnSpans(captures);
+    const expiring = captures.flatMap((capture) => {
+      const reason = expiryOf(capture, spans, options);
+      return reason === void 0 ? [] : [{ record: capture.record, reason }];
+    });
+    const sessionKeepsCaptures = expiring.length < captures.length;
+    for (const { record, reason } of expiring) {
+      if (options.heldUpdate?.(record, captures))
+        held += 1;
+      await options.store.remove(record, { forgetTurn: !sessionKeepsCaptures });
+      if (options.destinations.every((id) => record.delivery?.outcomes[id] !== void 0))
+        continue;
+      dropped += 1;
+      if (reason === "ceiling")
+        pastCeiling += 1;
+      if (options.accountFingerprint !== void 0 && isWaitingForOtherSetting(record, options.accountFingerprint))
+        otherSetting += 1;
+    }
+  });
+  await options.store.removeStaleMarkers(options.integration, options.now - options.maxAgeMs);
+  if (dropped > 0)
+    console.warn(fillTemplate(CAPTURE_EXPIRED_WARNING, { dropped, ceiling: pastCeiling, otherSetting }));
+  if (held > 0)
+    console.warn(fillTemplate(CAPTURE_HELD_EXPIRED_WARNING, { held }));
+  return dropped;
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/background-worker/worker.js
 import { randomUUID as randomUUID6 } from "node:crypto";
@@ -761,25 +2878,661 @@ import { join as join16, resolve as resolve10 } from "node:path";
 import { lstat as lstat7, readFile as readFile3, readdir as readdir3, rmdir as rmdir3 } from "node:fs/promises";
 import { basename as basename3, dirname as dirname9, join as join11 } from "node:path";
 
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/utils/files/missing.js
+function ifMissing(fallback) {
+  return (error) => {
+    if (errorCode(error) === FILE_MISSING_CODE)
+      return fallback;
+    throw error;
+  };
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/stale-files.js
+async function removeStaleStorageFiles(root, folders, modifiedBeforeMs) {
+  let removed = 0;
+  for (const folder of folders)
+    removed += await removeStaleChildren(join11(root, folder), modifiedBeforeMs);
+  return removed;
+}
+async function removeStaleChildren(directory, modifiedBeforeMs) {
+  let removed = 0;
+  for (const name of await readdir3(directory).catch(ifMissing([]))) {
+    const path3 = join11(directory, name);
+    const info = await lstat7(path3).catch(ifMissing(void 0));
+    if (info === void 0)
+      continue;
+    if (info.isDirectory()) {
+      removed += await removeStaleChildren(path3, modifiedBeforeMs);
+      if (info.mtimeMs < modifiedBeforeMs)
+        await rmdir3(path3).catch(warnUnlessExpected);
+    } else if (info.mtimeMs < modifiedBeforeMs && isEngineFile(path3) && !await heldByLiveProcess(path3)) {
+      if (!await removeFileIfPresent(path3))
+        continue;
+      console.warn(STORAGE_STALE_REMOVAL_WARNING, name);
+      removed += 1;
+    }
+  }
+  return removed;
+}
+function isEngineFile(path3) {
+  const name = basename3(path3);
+  return STORAGE_ENGINE_FILE_PATTERNS.some((pattern) => pattern.test(name)) || STORAGE_CLAIM_FILE.test(name) && basename3(dirname9(path3)).endsWith(FILE_LOCK_DIRECTORY_SUFFIX);
+}
+async function heldByLiveProcess(path3) {
+  if (!STORAGE_CLAIM_FILE.test(basename3(path3)))
+    return false;
+  try {
+    const claim = JSON.parse(await readFile3(path3, "utf8"));
+    return typeof claim === "object" && claim !== null && "pid" in claim && typeof claim.pid === "number" && processIsAlive(claim.pid) === true;
+  } catch {
+    return false;
+  }
+}
+function warnUnlessExpected(error) {
+  const code = errorCode(error);
+  if (code !== FILE_MISSING_CODE && code !== DIRECTORY_NOT_EMPTY_CODE)
+    console.warn(STORAGE_STALE_DIRECTORY_WARNING, describe(error));
+}
+
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/delivery/coordinator.js
 import { join as join12, resolve as resolve8 } from "node:path";
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/delivery/constants.js
+var DELIVERY_RETRY_BASE_MS = 5e3;
+var DELIVERY_RETRY_BACKOFF_FACTOR = 2;
 var DELIVERY_RETRY_MAX_MS = 30 * 60 * 1e3;
+var DELIVERY_QUICK_RETRY_MS = 1e3;
 var DELIVERY_DEFAULT_MAX_AGE_MS = 6 * 60 * 60 * 1e3;
+var DELIVERY_DEFAULT_MAX_ENTRIES = 500;
+var DELIVERY_DROPPED_WARNING = "Dropped trace work:";
+var DELIVERY_CAPACITY_REASON = "capacity";
+var DELIVERY_REJECTED_REASON = "rejected";
+var DELIVERY_DEPENDENCY_DROPPED_REASON = "dependency-dropped";
+var DELIVERY_AUTH_STATUSES = [401, 403];
+var DELIVERY_AUTH_HINT = "Check the LangSmith API key or CLI login and its access.";
+var DELIVERY_WRITER_REQUIRED_MESSAGE = "A delivery writer is required";
+var DELIVERY_DESTINATION_REQUIRED_MESSAGE = "At least one delivery destination is required";
+var DELIVERY_DESTINATION_INVALID_MESSAGE = "Invalid delivery destination";
+var DELIVERY_DESTINATION_DUPLICATE_MESSAGE = "Delivery destinations must be unique";
+var DELIVERY_TRANSPORT_REQUIRED_MESSAGE = "A delivery transport is required";
+var DELIVERY_BATCH_LIMITS_INVALID_MESSAGE = "Invalid delivery batch limits";
+var DELIVERY_POLICY_INVALID_MESSAGE = "Invalid delivery policy";
+var DELIVERY_PREREQUISITE_READ_MESSAGE = "Could not read prerequisite receipt:";
+var DELIVERY_RECEIPT_READ_MESSAGE = "Could not read delivery receipt:";
+var DELIVERY_RECEIPT_PERSIST_MESSAGE = "Could not persist delivery receipt:";
+var DELIVERY_ACCOUNT_MISMATCH_WARNING = "Saved trace work was saved under a different API key, endpoint, replica or redaction setting, not uploaded with the current one. It waits until that setting returns. Files waiting: {count}";
+var DELIVERY_DRAIN_LOCK = "delivery";
+var DELIVERY_DROPPED_DETAIL = "{eventId} for run {runId} on destination {destination} ({reason}){hint}";
+var DELIVERY_DEPENDENTS_DROPPED_WARNING = "Dropped trace work that depended on dropped work on destination {destination}: runs {runs}";
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/storage/capture/retry-state.js
 var PROCESS_STARTED_AT_MS = Date.now();
+function isWaitingForRetry(retry, now = Date.now()) {
+  return retry !== void 0 && retry.notBeforeMs > now && !(retry.recordedAtMs !== void 0 && retry.recordedAtMs < PROCESS_STARTED_AT_MS);
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/delivery/batch.js
+function createBatch() {
+  return { candidates: [], scopes: /* @__PURE__ */ new Set(), runIds: /* @__PURE__ */ new Set(), bytes: 0 };
+}
+function payloadBytes(record) {
+  return Buffer.byteLength(JSON.stringify(record.normalizedPayload));
+}
+function canJoinBatch(batch, candidate, writer) {
+  if (batch.candidates.length === 0)
+    return true;
+  const limits = writer.batchLimits;
+  return batch.candidates.length < limits.maxRecords && batch.bytes + payloadBytes(candidate.entry.record) <= limits.maxBytes && !batch.runIds.has(candidate.entry.record.runId);
+}
+function joinBatch(batch, candidate) {
+  batch.candidates.push(candidate);
+  batch.scopes.add(scopeKey(scopeOf(candidate.entry.record)));
+  batch.runIds.add(candidate.entry.record.runId);
+  batch.bytes += payloadBytes(candidate.entry.record);
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/delivery/deliver.js
 import { setTimeout as delay3 } from "node:timers/promises";
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/delivery/retry.js
+function isRetryable(error) {
+  return error?.retryable !== false;
+}
+function rejection(error) {
+  const status = failureStatus(error);
+  return status === void 0 ? { reason: DELIVERY_REJECTED_REASON } : { reason: `${DELIVERY_REJECTED_REASON} (HTTP ${status})`, status };
+}
+function authHint(status) {
+  return status !== void 0 && DELIVERY_AUTH_STATUSES.includes(status) ? ` ${DELIVERY_AUTH_HINT}` : "";
+}
+function nextRetry(previous, baseMs) {
+  const failures = (previous?.failures ?? 0) + 1;
+  return {
+    failures,
+    recordedAtMs: Date.now(),
+    notBeforeMs: Date.now() + Math.min(baseMs * DELIVERY_RETRY_BACKOFF_FACTOR ** (failures - 1), DELIVERY_RETRY_MAX_MS)
+  };
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/delivery/outcomes.js
+function emptyDestinationResult() {
+  return { delivered: 0, dropped: 0, failed: 0, progressed: false };
+}
+function addDestinationResult(total, part) {
+  total.delivered += part.delivered;
+  total.dropped += part.dropped;
+  total.failed += part.failed;
+  total.progressed ||= part.progressed;
+}
+async function dependenciesForDestination(drainCache, entry, destination, inBatch = /* @__PURE__ */ new Set()) {
+  const dependent = entry.record;
+  let pending = false;
+  for (const dependency of dependent.dependencies ?? []) {
+    if (inBatch.has(scopeKey(dependency)))
+      continue;
+    const prerequisite = await drainCache.read(dependency);
+    if (prerequisite !== void 0 && prerequisite.destinationFingerprint !== dependent.destinationFingerprint) {
+      pending = true;
+      continue;
+    }
+    const outcome = await drainCache.readOutcome(dependency, destination);
+    if (outcome.status === "failed")
+      throw new Error(`${DELIVERY_PREREQUISITE_READ_MESSAGE} ${outcome.status}`);
+    if (outcome.status === "pending" || outcome.status === "missing-capture") {
+      pending = true;
+      continue;
+    }
+    if (outcome.receipt.outcome === "dropped")
+      return "dropped";
+  }
+  return pending ? "pending" : "ready";
+}
+async function recordDropped(drainCache, candidate, destination, { reason, status }) {
+  const { scope, entry } = candidate;
+  await drainCache.recordOutcome({ ...scope, destination, outcome: "dropped", reason });
+  if (reason === DELIVERY_DEPENDENCY_DROPPED_REASON) {
+    const runs = drainCache.dependentDrops.get(destination) ?? /* @__PURE__ */ new Set();
+    drainCache.dependentDrops.set(destination, runs.add(entry.record.runId));
+    return 1;
+  }
+  console.warn(DELIVERY_DROPPED_WARNING, fillTemplate(DELIVERY_DROPPED_DETAIL, {
+    eventId: scope.eventId,
+    runId: entry.record.runId,
+    destination,
+    reason,
+    hint: authHint(status)
+  }));
+  return 1;
+}
+function dropAsDependent(drainCache, candidate, destination) {
+  return recordDropped(drainCache, candidate, destination, {
+    reason: DELIVERY_DEPENDENCY_DROPPED_REASON
+  });
+}
+async function dropDependents(drainCache, candidates) {
+  let dropped = 0;
+  let changed;
+  do {
+    changed = false;
+    for (const candidate of candidates) {
+      const pending = [];
+      for (const destination of candidate.pending) {
+        const state = await dependenciesForDestination(drainCache, candidate.entry, destination.id);
+        if (state === "dropped") {
+          dropped += await dropAsDependent(drainCache, candidate, destination.id);
+          changed = true;
+        } else
+          pending.push(destination);
+      }
+      candidate.pending = pending;
+    }
+  } while (changed);
+  return dropped;
+}
+async function settleDroppedDependency(drainCache, candidate, destination, result) {
+  result.dropped += await dropAsDependent(drainCache, candidate, destination);
+  result.progressed = true;
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/delivery/deliver.js
+async function trySend(context, destination, candidates) {
+  const { policy, request } = context;
+  const { writer } = request;
+  const send = () => writer.sendBatch(candidates.map(({ entry }) => structuredClone(entry.record)), destination, writer.accountFingerprint);
+  try {
+    try {
+      await send();
+    } catch (error) {
+      const first = candidates.every(({ entry }) => entry.record.delivery?.retries[destination.id] === void 0);
+      if (!first || policy.quickRetryMs === 0 || !isRetryable(error))
+        throw error;
+      await delay3(policy.quickRetryMs);
+      await send();
+    }
+  } catch (error) {
+    return error ?? new Error();
+  }
+  return void 0;
+}
+async function settleDelivered(context, destination, candidates) {
+  const result = emptyDestinationResult();
+  for (const candidate of candidates) {
+    await context.drainCache.recordOutcome({
+      ...candidate.scope,
+      destination: destination.id,
+      outcome: "delivered"
+    });
+    result.delivered += 1;
+  }
+  result.progressed = true;
+  return result;
+}
+async function settleFailed(context, destination, candidates, error) {
+  const { captureStore, drainCache, policy } = context;
+  const result = emptyDestinationResult();
+  for (const candidate of candidates) {
+    result.failed += 1;
+    if (!isRetryable(error)) {
+      result.dropped += await recordDropped(drainCache, candidate, destination.id, rejection(error));
+      result.progressed = true;
+    } else {
+      await captureStore.recordRetry(candidate.scope, destination.id, nextRetry(candidate.entry.record.delivery?.retries[destination.id], policy.retryBaseMs));
+    }
+  }
+  return result;
+}
+async function deliverOneByOne(context, destination, candidates) {
+  const result = emptyDestinationResult();
+  for (const candidate of candidates) {
+    const state = await dependenciesForDestination(context.drainCache, candidate.entry, destination.id);
+    if (state === "pending")
+      continue;
+    if (state === "dropped") {
+      await settleDroppedDependency(context.drainCache, candidate, destination.id, result);
+      continue;
+    }
+    const error = await trySend(context, destination, [candidate]);
+    addDestinationResult(result, error === void 0 ? await settleDelivered(context, destination, [candidate]) : await settleFailed(context, destination, [candidate], error));
+  }
+  return result;
+}
+async function deliverBatch(context, destination, candidates) {
+  const error = await trySend(context, destination, candidates);
+  if (error === void 0)
+    return settleDelivered(context, destination, candidates);
+  if (candidates.length > 1 && !isRetryable(error))
+    return deliverOneByOne(context, destination, candidates);
+  return settleFailed(context, destination, candidates, error);
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/delivery/drain-cache.js
+function deliveryKey(scope, destination) {
+  return JSON.stringify([scopeKey(scope), destination]);
+}
+function createDrainCache(store) {
+  const captures = /* @__PURE__ */ new Map();
+  const outcomes = /* @__PURE__ */ new Map();
+  return {
+    dependentDrops: /* @__PURE__ */ new Map(),
+    read(scope) {
+      const key = scopeKey(scope);
+      let record = captures.get(key);
+      if (record === void 0) {
+        record = store.read(scope);
+        captures.set(key, record);
+      }
+      return record;
+    },
+    readOutcome(scope, destination) {
+      const key = deliveryKey(scope, destination);
+      let outcome = outcomes.get(key);
+      if (outcome === void 0) {
+        outcome = store.readOutcome(scope, destination);
+        outcomes.set(key, outcome);
+      }
+      return outcome;
+    },
+    async recordOutcome(input) {
+      const result = await store.recordOutcome(input);
+      if (result.status !== "recorded" && result.status !== "duplicate")
+        throw new Error(`${DELIVERY_RECEIPT_PERSIST_MESSAGE} ${input.outcome} ${result.status}`);
+      outcomes.set(deliveryKey(input, input.destination), Promise.resolve({
+        status: "settled",
+        receipt: result.receipt
+      }));
+      return result.receipt;
+    },
+    rememberCapture(record) {
+      captures.set(scopeKey(record), Promise.resolve(record));
+    }
+  };
+}
+async function requireOutcome(drainCache, scope, destination) {
+  const result = await drainCache.readOutcome(scope, destination);
+  if (result.status === "failed" || result.status === "missing-capture")
+    throw new Error(`${DELIVERY_RECEIPT_READ_MESSAGE} ${result.status}`);
+  return result;
+}
+async function countPending(drainCache, entries, destinations) {
+  let count = 0;
+  let nextRetryAtMs;
+  for (const entry of entries) {
+    const scope = scopeOf(entry.record);
+    for (const destination of destinations) {
+      if ((await requireOutcome(drainCache, scope, destination.id)).status !== "pending")
+        continue;
+      count += 1;
+      const retry = entry.record.delivery?.retries[destination.id];
+      if (retry !== void 0 && (nextRetryAtMs === void 0 || retry.notBeforeMs < nextRetryAtMs))
+        nextRetryAtMs = retry.notBeforeMs;
+    }
+  }
+  return nextRetryAtMs === void 0 ? { count } : { count, nextRetryAtMs };
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/delivery/drain.js
+async function drainLocked(captureStore, integration, sessionId, policy, request, drainCache) {
+  const captures = await captureStore.enumerate(integration, sessionId);
+  const eligible = captures.filter(({ record }) => record.destinationFingerprint === request.writer.accountFingerprint);
+  for (const { record } of eligible)
+    drainCache.rememberCapture(record);
+  let dropped = 0;
+  let failed = 0;
+  let delivered = 0;
+  const candidates = await pendingCandidates(drainCache, eligible, request.writer.destinations);
+  dropped += await dropDependents(drainCache, candidates);
+  let active = candidates.filter((candidate) => candidate.pending.length > 0);
+  const overflowing = turnsToDrop(active, policy.maxEntries);
+  if (overflowing.size > 0) {
+    for (const candidate of active.filter(({ scope }) => overflowing.has(scope.turnId))) {
+      dropped += await dropPending(drainCache, candidate, DELIVERY_CAPACITY_REASON);
+      candidate.pending = [];
+    }
+    active = candidates.filter((candidate) => candidate.pending.length > 0);
+  }
+  const context = {
+    captureStore,
+    drainCache,
+    policy,
+    request,
+    attempted: request.attempted ?? /* @__PURE__ */ new Set(),
+    sendable: active
+  };
+  let progressed;
+  do {
+    progressed = false;
+    for (const destination of request.writer.destinations) {
+      const result = await drainDestination(context, destination);
+      delivered += result.delivered;
+      dropped += result.dropped;
+      failed += result.failed;
+      progressed ||= result.progressed;
+    }
+  } while (progressed);
+  warnAboutDependentDrops(drainCache);
+  await removeDroppedCaptures(captureStore, drainCache, eligible, request.writer.destinations);
+  return { delivered, dropped, failed };
+}
+async function drainDestination(context, destination) {
+  const { drainCache, attempted, request } = context;
+  const { writer } = request;
+  const result = emptyDestinationResult();
+  let batch = createBatch();
+  const flush = async () => {
+    if (batch.candidates.length > 0)
+      addDestinationResult(result, await deliverBatch(context, destination, batch.candidates));
+    batch = createBatch();
+  };
+  for (const candidate of context.sendable) {
+    if (!candidate.pending.some(({ id }) => id === destination.id))
+      continue;
+    const key = deliveryKey(candidate.scope, destination.id);
+    if (attempted.has(key))
+      continue;
+    const record = candidate.entry.record;
+    const dependencyState = await dependenciesForDestination(drainCache, candidate.entry, destination.id, batch.scopes);
+    if (dependencyState === "pending")
+      continue;
+    const retry = record.delivery?.retries[destination.id];
+    if (isWaitingForRetry(retry))
+      continue;
+    const sendsNow = dependencyState === "ready" && record.destinationFingerprint === writer.accountFingerprint;
+    if (sendsNow && !canJoinBatch(batch, candidate, writer)) {
+      await flush();
+      continue;
+    }
+    attempted.add(key);
+    if (dependencyState === "dropped") {
+      await settleDroppedDependency(drainCache, candidate, destination.id, result);
+      continue;
+    }
+    if (!sendsNow)
+      continue;
+    joinBatch(batch, candidate);
+  }
+  await flush();
+  return result;
+}
+function warnAboutDependentDrops(drainCache) {
+  for (const [destination, runs] of drainCache.dependentDrops)
+    console.warn(fillTemplate(DELIVERY_DEPENDENTS_DROPPED_WARNING, {
+      destination,
+      runs: [...runs].join(", ")
+    }));
+}
+async function removeDroppedCaptures(captureStore, drainCache, entries, destinations) {
+  for (const { record } of entries) {
+    const outcomes = await Promise.all(destinations.map(({ id }) => drainCache.readOutcome(scopeOf(record), id)));
+    if (outcomes.every((outcome) => outcome.status === "settled" && outcome.receipt.outcome === "dropped"))
+      await captureStore.remove(scopeOf(record));
+  }
+}
+function turnsToDrop(active, maxEntries) {
+  const sizes = /* @__PURE__ */ new Map();
+  for (const { scope } of active)
+    sizes.set(scope.turnId, (sizes.get(scope.turnId) ?? 0) + 1);
+  const dropping = /* @__PURE__ */ new Set();
+  let remaining = active.length;
+  for (const [turnId, size] of sizes) {
+    if (remaining <= maxEntries)
+      break;
+    dropping.add(turnId);
+    remaining -= size;
+  }
+  return dropping;
+}
+async function pendingCandidates(drainCache, entries, destinations) {
+  const candidates = [];
+  for (const entry of entries) {
+    const scope = scopeOf(entry.record);
+    const pending = [];
+    for (const destination of destinations) {
+      if ((await requireOutcome(drainCache, scope, destination.id)).status === "pending")
+        pending.push(destination);
+    }
+    if (pending.length > 0)
+      candidates.push({ entry, scope, pending });
+  }
+  return candidates;
+}
+async function dropPending(drainCache, candidate, reason) {
+  let dropped = 0;
+  for (const destination of candidate.pending) {
+    dropped += await recordDropped(drainCache, candidate, destination.id, { reason });
+  }
+  return dropped;
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/delivery/options.js
+function validateDrainRequest(request) {
+  if (request.writer === null || typeof request.writer !== "object")
+    throw new TypeError(DELIVERY_WRITER_REQUIRED_MESSAGE);
+  validateIdentifier(request.writer.accountFingerprint, "account fingerprint");
+  if (!Array.isArray(request.writer.destinations) || request.writer.destinations.length === 0)
+    throw new TypeError(DELIVERY_DESTINATION_REQUIRED_MESSAGE);
+  const ids = /* @__PURE__ */ new Set();
+  for (const destination of request.writer.destinations) {
+    validateIdentifier(destination.id, "destination");
+    if (ids.has(destination.id))
+      throw new TypeError(DELIVERY_DESTINATION_DUPLICATE_MESSAGE);
+    ids.add(destination.id);
+  }
+  if (typeof request.writer.sendBatch !== "function")
+    throw new TypeError(DELIVERY_TRANSPORT_REQUIRED_MESSAGE);
+}
+function snapshotWriter(writer) {
+  if (writer === null || typeof writer !== "object")
+    throw new TypeError(DELIVERY_WRITER_REQUIRED_MESSAGE);
+  const accountFingerprint = writer.accountFingerprint;
+  const sourceDestinations = writer.destinations;
+  const sendBatch = writer.sendBatch;
+  const batchLimits = writer.batchLimits;
+  if (!Array.isArray(sourceDestinations) || sourceDestinations.length === 0)
+    throw new TypeError(DELIVERY_DESTINATION_REQUIRED_MESSAGE);
+  const destinations = sourceDestinations.map((destination) => {
+    if (destination === null || typeof destination !== "object")
+      throw new TypeError(DELIVERY_DESTINATION_INVALID_MESSAGE);
+    return Object.freeze({ id: destination.id });
+  });
+  return Object.freeze({
+    accountFingerprint,
+    destinations: Object.freeze(destinations),
+    sendBatch: typeof sendBatch === "function" ? sendBatch.bind(writer) : sendBatch,
+    batchLimits: Object.freeze({ ...validBatchLimits(batchLimits) })
+  });
+}
+function validBatchLimits(limits) {
+  if (limits === null || typeof limits !== "object")
+    throw new TypeError(DELIVERY_BATCH_LIMITS_INVALID_MESSAGE);
+  if (!Number.isSafeInteger(limits.maxRecords) || limits.maxRecords < 1 || !(limits.maxBytes > 0))
+    throw new TypeError(DELIVERY_BATCH_LIMITS_INVALID_MESSAGE);
+  return { maxRecords: limits.maxRecords, maxBytes: limits.maxBytes };
+}
+function resolvePolicy(policy) {
+  const resolved = {
+    maxAgeMs: policy?.maxAgeMs ?? DELIVERY_DEFAULT_MAX_AGE_MS,
+    maxEntries: policy?.maxEntries ?? DELIVERY_DEFAULT_MAX_ENTRIES,
+    retryBaseMs: policy?.retryBaseMs ?? DELIVERY_RETRY_BASE_MS,
+    quickRetryMs: policy?.quickRetryMs ?? DELIVERY_QUICK_RETRY_MS
+  };
+  if (!Number.isSafeInteger(resolved.maxAgeMs) || resolved.maxAgeMs <= 0 || !Number.isSafeInteger(resolved.maxEntries) || resolved.maxEntries <= 0 || !Number.isSafeInteger(resolved.retryBaseMs) || resolved.retryBaseMs < 0 || !Number.isSafeInteger(resolved.quickRetryMs) || resolved.quickRetryMs < 0) {
+    throw new TypeError(DELIVERY_POLICY_INVALID_MESSAGE);
+  }
+  return resolved;
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/delivery/coordinator.js
+async function drainUnderLock(context, request, drainCache) {
+  const { captureStore, integration, sessionId, storageRoot, policy } = context;
+  const sessionDirectory = await ensurePrivateDirectory(storageRoot, sessionSegments(identifierHash(sessionId)));
+  const lockPath = join12(sessionDirectory, DELIVERY_DRAIN_LOCK);
+  const lock = await tryAcquireFileLock(lockPath);
+  if (!lock)
+    return void 0;
+  try {
+    return await drainLocked(captureStore, integration, sessionId, policy, request, drainCache);
+  } finally {
+    await lock.release();
+    await removeEmptyLockFolders(lockPath, storageRoot);
+  }
+}
+async function summarizeDrain(context, writer, counts, drainCache) {
+  const captures = await context.captureStore.enumerate(context.integration, context.sessionId);
+  const accountEligible = captures.filter(({ record }) => record.destinationFingerprint === writer.accountFingerprint);
+  const { count, nextRetryAtMs } = await countPending(drainCache, accountEligible, writer.destinations);
+  const accountMismatch = captures.filter(({ record }) => isWaitingForOtherSetting(record, writer.accountFingerprint)).length;
+  if (accountMismatch > 0 && !context.mismatchWarned.value) {
+    context.mismatchWarned.value = true;
+    console.warn(fillTemplate(DELIVERY_ACCOUNT_MISMATCH_WARNING, { count: accountMismatch }));
+  }
+  return {
+    status: "drained",
+    ...counts,
+    pending: count,
+    ...nextRetryAtMs === void 0 ? {} : { nextRetryAtMs },
+    accountMismatch
+  };
+}
+function createDeliveryCoordinator(options) {
+  const { integration, sessionId } = options;
+  validateIntegration(integration);
+  validateIdentifier(sessionId, "session ID");
+  const storageRoot = resolve8(options.storageRoot);
+  const context = {
+    integration,
+    sessionId,
+    storageRoot,
+    policy: resolvePolicy(options.policy),
+    captureStore: createCaptureStore(storageRoot),
+    mismatchWarned: { value: false }
+  };
+  return {
+    capture(input) {
+      const scoped = { ...input, integration, sessionId };
+      return context.captureStore.capture(scoped);
+    },
+    async drain(request) {
+      const writer = snapshotWriter(request.writer);
+      const drainRequest = {
+        writer,
+        ...request.attempted === void 0 ? {} : { attempted: request.attempted }
+      };
+      validateDrainRequest(drainRequest);
+      const drainCache = createDrainCache(context.captureStore);
+      const counts = await drainUnderLock(context, drainRequest, drainCache);
+      if (counts === void 0)
+        return { status: "busy" };
+      return summarizeDrain(context, writer, counts, drainCache);
+    }
+  };
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/auth/profile.js
 import { createHash as createHash3 } from "node:crypto";
 import { readFileSync as readFileSync4 } from "node:fs";
 import { join as join13 } from "node:path";
 
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/utils/sdk/sdk-constants.js
+var SDK_DOUBLE_QUOTED = /^"(.*)"$/;
+var SDK_SINGLE_QUOTED = /^'(.*)'$/;
+var SDK_PROFILE_QUOTES = /^["']|["']$/g;
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/utils/sdk/normalize.js
+function sdkSetting(value) {
+  if (typeof value !== "string")
+    return void 0;
+  const trimmed = value.trim().replace(SDK_DOUBLE_QUOTED, "$1").replace(SDK_SINGLE_QUOTED, "$1");
+  return trimmed.trim() === "" ? void 0 : trimmed;
+}
+function sdkProfileValue(value) {
+  if (typeof value !== "string")
+    return void 0;
+  return value.trim().replace(SDK_PROFILE_QUOTES, "") || void 0;
+}
+
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/auth/constants.js
+var LOGIN_DEFAULT_PROFILE = "default";
+var LOGIN_CONFIG_KEYS = {
+  profiles: "profiles",
+  currentProfile: "current_profile",
+  oauth: "oauth",
+  refreshToken: "refresh_token",
+  accessToken: "access_token",
+  apiKey: "api_key",
+  workspaceId: "workspace_id",
+  apiUrl: "api_url"
+};
+var LOGIN_DEFAULT_API_URL = "https://api.smith.langchain.com";
+var LOGIN_URL_TRAILING_PATTERN = /(\/api\/v1)?\/*$/u;
+var LOGIN_TOKEN_HASH = "sha256";
+var LOGIN_TOKEN_HASH_LENGTH = 16;
+var LOGIN_EXPIRED_MARKER_PREFIX = "login-expired-";
+var LOGIN_CONFIG_FILE_ENCODING = "utf8";
+var LOGIN_COMMAND = "langsmith auth login";
+var LOGIN_PROFILE_FLAG = "--profile";
+var LOGIN_PLAIN_PROFILE_PATTERN = /^[\w.-]+$/u;
+var LOGIN_WINDOWS_PLATFORM = "win32";
+var LOGIN_QUOTED_PROFILE_APOSTROPHE = "'\\''";
 var LOGIN_NOTICE_HEADING = "\u26A0\uFE0F LANGSMITH TRACING IS PAUSED \u26A0\uFE0F";
 var LOGIN_NONE_REASON = [
   LOGIN_NOTICE_HEADING,
@@ -801,8 +3554,69 @@ var LOGIN_WORKSPACE_INVALID_REASON = [
   "Your workspace_id setting {workspaceId} isn't a workspace ID so this session isn't being traced.",
   "\u25B6 Copy the workspace ID from LangSmith's workspace settings"
 ].join("\n");
+var LOGIN_REPLICA_REFUSED_REASON = "LangSmith replicas on {urls} need their own API key, so they're skipped.";
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/auth/profile.js
+function loginCommand(profile, platform = process.platform) {
+  if (!profile)
+    return LOGIN_COMMAND;
+  const name = LOGIN_PLAIN_PROFILE_PATTERN.test(profile) ? profile : platform === LOGIN_WINDOWS_PLATFORM ? `"${profile}"` : `'${profile.replaceAll("'", LOGIN_QUOTED_PROFILE_APOSTROPHE)}'`;
+  return `${LOGIN_COMMAND} ${LOGIN_PROFILE_FLAG} ${name}`;
+}
+function readProfileAt(configPath, name) {
+  let config;
+  try {
+    config = JSON.parse(readFileSync4(configPath, LOGIN_CONFIG_FILE_ENCODING));
+  } catch {
+    return void 0;
+  }
+  if (!isPlainRecord(config))
+    return void 0;
+  const profiles = config[LOGIN_CONFIG_KEYS.profiles];
+  const current = config[LOGIN_CONFIG_KEYS.currentProfile];
+  if (!isPlainRecord(profiles))
+    return void 0;
+  const profile = name ?? (typeof current === "string" ? current || void 0 : void 0) ?? (Object.hasOwn(profiles, LOGIN_DEFAULT_PROFILE) ? LOGIN_DEFAULT_PROFILE : void 0);
+  const entry = profile !== void 0 && Object.hasOwn(profiles, profile) ? profiles[profile] : void 0;
+  if (profile === void 0 || !isPlainRecord(entry))
+    return void 0;
+  const credentials = entry[LOGIN_CONFIG_KEYS.oauth];
+  const oauth = isPlainRecord(credentials) ? credentials : {};
+  const secret = sdkProfileValue(oauth[LOGIN_CONFIG_KEYS.refreshToken]) ?? sdkProfileValue(oauth[LOGIN_CONFIG_KEYS.accessToken]) ?? sdkProfileValue(entry[LOGIN_CONFIG_KEYS.apiKey]);
+  if (secret === void 0)
+    return void 0;
+  const accessToken = sdkProfileValue(oauth[LOGIN_CONFIG_KEYS.accessToken]);
+  const workspaceId = sdkSetting(entry[LOGIN_CONFIG_KEYS.workspaceId]);
+  return {
+    configPath,
+    profile,
+    ...workspaceId === void 0 ? {} : { workspaceId },
+    apiUrl: sdkSetting(entry[LOGIN_CONFIG_KEYS.apiUrl]) ?? LOGIN_DEFAULT_API_URL,
+    tokenHash: credentialHash(secret),
+    ...accessToken === void 0 ? {} : { accessTokenHash: credentialHash(accessToken) }
+  };
+}
+function expiredMarkerPrefix(login) {
+  return `${LOGIN_EXPIRED_MARKER_PREFIX}${credentialHash(`${login.configPath}
+${login.profile}`)}.`;
+}
+function sameServer(left, right) {
+  return serverKey(left) === serverKey(right);
+}
+function serverKey(value) {
+  try {
+    const url = new URL(sdkSetting(value) ?? "");
+    return `${url.origin}${url.pathname.replace(LOGIN_URL_TRAILING_PATTERN, "")}`;
+  } catch {
+    return value;
+  }
+}
+function credentialHash(value) {
+  return createHash3(LOGIN_TOKEN_HASH).update(value).digest("hex").slice(0, LOGIN_TOKEN_HASH_LENGTH);
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/auth/expiry-constants.js
+var LOGIN_EXPIRED_STATUS = 401;
 var LOGIN_PAUSED_NOTICE = [
   LOGIN_NOTICE_HEADING,
   "Your LangSmith login expired so this session isn't being traced.",
@@ -813,14 +3627,105 @@ var LOGIN_KEY_REJECTED_NOTICE = [
   "Your LangSmith API key was rejected so this session isn't being traced.",
   "\u25B6 Replace the key, or remove it and run: langsmith auth login"
 ].join("\n");
+var LOGIN_NO_ACCESS_STATUS = 403;
+var LOGIN_NO_ACCESS_SUFFIX = ".no-access";
 var LOGIN_NO_ACCESS_NOTICE = [
   LOGIN_NOTICE_HEADING,
   "LangSmith denied access to this workspace so this session isn't being traced.",
   "\u25B6 Check your workspace, or use a key or login that has access"
 ].join("\n");
+var LOGIN_MARKER_WARNING = "Could not record the expired LangSmith login:";
+var LOGIN_CLEANUP_WARNING = "Could not clear the LangSmith sign-in marker:";
+var LOGIN_STATE_FILE = "sign-in.json";
+var LOGIN_KEY_REJECTED_ENTRY = "api-key-rejected.";
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/auth/expiry.js
 import { join as join14 } from "node:path";
+var unrecorded = /* @__PURE__ */ new Set();
+async function recordExpiredLogin(login, sentTokenHash, storageRoot, denied = false) {
+  try {
+    const profile = readProfileAt(login.configPath, login.profile);
+    if (profile === void 0 || profile.accessTokenHash !== sentTokenHash)
+      return "superseded";
+    const key = `${expiredMarkerPrefix(profile)}${profile.tokenHash}${denied ? LOGIN_NO_ACCESS_SUFFIX : ""}`;
+    const claim = await claimLogin(profile, key, storageRoot);
+    if (claim === "existing" || claim === "unrecorded" && unrecorded.has(key))
+      return "already-handled";
+    if (claim === "unrecorded")
+      unrecorded.add(key);
+  } catch (error) {
+    console.warn(LOGIN_MARKER_WARNING, describe(error));
+  }
+  console.warn(denied ? LOGIN_NO_ACCESS_NOTICE : pausedNotice(login.profile));
+  return "notice";
+}
+async function recordRejectedKey(key, storageRoot, denied = false) {
+  if (storageRoot === void 0)
+    return;
+  const path3 = join14(storageRoot, LOGIN_STATE_FILE);
+  const entry = `${rejectedKeyEntry(key)}${denied ? LOGIN_NO_ACCESS_SUFFIX : ""}`;
+  try {
+    if (!await claimStateEntry(path3, entry, Infinity))
+      return;
+    await forgetLogins(storageRoot, rejectedKeyEntry(key), entry);
+  } catch {
+    return;
+  }
+  console.warn(denied ? LOGIN_NO_ACCESS_NOTICE : LOGIN_KEY_REJECTED_NOTICE);
+}
+async function clearRejectedKey(storageRoot, key) {
+  const entry = key === void 0 ? LOGIN_KEY_REJECTED_ENTRY : rejectedKeyEntry(key);
+  if (storageRoot !== void 0)
+    await clearMarkers(storageRoot, entry);
+}
+async function clearLoginExpiry(login, storageRoot) {
+  const prefix = expiredMarkerPrefix(login);
+  for (const key of unrecorded)
+    if (key.startsWith(prefix))
+      unrecorded.delete(key);
+  if (storageRoot !== void 0)
+    await clearMarkers(storageRoot, prefix);
+}
+async function clearMarkers(storageRoot, prefix) {
+  try {
+    await forgetLogins(storageRoot, prefix, void 0);
+  } catch (error) {
+    console.warn(LOGIN_CLEANUP_WARNING, describe(error));
+  }
+}
+async function claimLogin(profile, key, storageRoot) {
+  if (storageRoot === void 0)
+    return "unrecorded";
+  try {
+    if (!await claimStateEntry(join14(storageRoot, LOGIN_STATE_FILE), key, Infinity))
+      return "existing";
+  } catch (error) {
+    console.warn(LOGIN_MARKER_WARNING, describe(error));
+    return "unrecorded";
+  }
+  await forgetLogins(storageRoot, expiredMarkerPrefix(profile), key);
+  return "claimed";
+}
+function pausedNotice(profile) {
+  return fillTemplate(LOGIN_PAUSED_NOTICE, { command: loginCommand(profile) });
+}
+function rejectedKeyEntry({ apiKey, apiUrl }) {
+  const credential = `${sdkSetting(apiKey) ?? apiKey}
+${serverKey(apiUrl)}`;
+  return `${LOGIN_KEY_REJECTED_ENTRY}${credentialHash(credential)}`;
+}
+async function forgetLogins(storageRoot, prefix, keep) {
+  const forget = (key) => key.startsWith(prefix) && key !== keep;
+  const store = loginStore(storageRoot);
+  if (Object.keys(store.read()).some(forget))
+    await store.update((state) => Object.fromEntries(Object.entries(state).filter(([key]) => !forget(key))));
+}
+function loginStore(storageRoot) {
+  return createStateStore({
+    path: join14(storageRoot, LOGIN_STATE_FILE),
+    warn: () => void 0
+  });
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/metadata/constants.js
 var CODING_AGENT_SCHEMA_VERSION = "coding-agent-v1";
@@ -941,6 +3846,42 @@ var CODING_AGENT_PROVIDER_FIELD_DEFAULTS = {
   metadataSource: "provider",
   providerIntegrations: CODING_AGENT_CORE_INTEGRATIONS
 };
+var CODING_AGENT_METADATA_PROVENANCE_FIELDS = [
+  "integration",
+  "integrationVersion",
+  "runtimeVersion",
+  "threadId",
+  "turnId",
+  "turnNumber",
+  "agentType",
+  "runType",
+  "approvalPolicy",
+  "subagentId",
+  "subagentType",
+  "clearSubagent",
+  "toolName",
+  "runName",
+  "skillName",
+  "modelName",
+  "usageMetadata",
+  "providerMetadata",
+  "runSpecific",
+  "base"
+];
+var CODING_AGENT_METADATA_PROJECTION_FIELDS = [
+  ["integrationVersion", "ls_integration_version"],
+  ["runtimeVersion", "ls_agent_runtime_version"],
+  ["turnId", "turn_id"],
+  ["turnNumber", "turn_number"],
+  ["approvalPolicy", "approval_policy"],
+  ["subagentId", "ls_subagent_id"],
+  ["subagentType", "ls_subagent_type"],
+  ["skillName", "ls_skill_name"],
+  ["modelName", "ls_model_name"]
+];
+var TRUSTED_METADATA = /* @__PURE__ */ Symbol("coding-agent trusted metadata");
+var METADATA_MODE_NAME = "metadata";
+var METADATA_MODE_STATUS_VALUES = ["running", "completed", "error"];
 var CODING_AGENT_RUNTIME_LIBRARY = "langsmith";
 var CODING_AGENT_RUNTIME_SDK = "langsmith-js";
 var CODING_AGENT_RELEASE_ENVIRONMENT_VARIABLES = [
@@ -1123,6 +4064,256 @@ var CODING_AGENT_V1_CONTRACT = {
   },
   integrationPolicies: CODING_AGENT_INTEGRATION_POLICIES
 };
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/metadata/git-names.js
+function withBothGitMetadataNames(metadata) {
+  const both = { ...metadata };
+  for (const role of Object.keys(GIT_METADATA_KEYS)) {
+    const value = both[GIT_METADATA_KEYS[role]] ?? both[LEGACY_GIT_METADATA_KEYS[role]];
+    if (value === void 0)
+      continue;
+    both[GIT_METADATA_KEYS[role]] ??= value;
+    both[LEGACY_GIT_METADATA_KEYS[role]] ??= value;
+  }
+  return both;
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/metadata/validation.js
+function metadataFieldTypeIssue(field4, value) {
+  const matchesType = field4.type === "string" ? typeof value === "string" && value.length > 0 : field4.type === "integer" ? typeof value === "number" && Number.isSafeInteger(value) && value >= 1 : isPlainRecord(value);
+  if (!matchesType)
+    return "type";
+  return void 0;
+}
+function metadataFieldValueIssue(field4, value) {
+  const typeIssue = metadataFieldTypeIssue(field4, value);
+  if (typeIssue)
+    return typeIssue;
+  if (field4.allowedValues && !field4.allowedValues.includes(value))
+    return "value";
+  return void 0;
+}
+function validateProviderMetadata(value, integration, runType) {
+  if (!isPlainRecord(value))
+    return [{ key: "", reason: "type" }];
+  const issues = [];
+  for (const [key, entry] of Object.entries(value)) {
+    const field4 = CODING_AGENT_V1_CONTRACT.keys.find((candidate) => candidate.key === key);
+    if (field4?.metadataSource !== "provider") {
+      issues.push({ key, reason: "scope" });
+      continue;
+    }
+    if (!field4.providerIntegrations?.includes(integration)) {
+      issues.push({ key, reason: "integration" });
+      continue;
+    }
+    if (!field4.appliesTo.includes(runType)) {
+      issues.push({ key, reason: "scope" });
+      continue;
+    }
+    const reason = metadataFieldValueIssue(field4, entry);
+    if (reason)
+      issues.push({ key, reason });
+  }
+  return issues;
+}
+function normalizeProviderMetadata(value, integration, runType) {
+  if (!isPlainRecord(value))
+    return {};
+  const issues = new Map(validateProviderMetadata(value, integration, runType).map((issue) => [issue.key, issue]));
+  return Object.fromEntries(Object.entries(value).filter(([key, entry]) => entry !== void 0 && !issues.has(key)));
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/metadata/builder.js
+function buildCodingAgentMetadata(options) {
+  const policy = CODING_AGENT_INTEGRATION_POLICIES[options.integration];
+  const identity = {
+    ls_agent_purpose: CODING_AGENT_PURPOSE,
+    ls_integration: options.integration,
+    ls_agent_runtime: CODING_AGENT_V1_CONTRACT.runtimeNames[options.integration],
+    ls_trace_schema_version: CODING_AGENT_SCHEMA_VERSION,
+    ls_agent_type: options.agentType,
+    thread_id: options.threadId
+  };
+  if (options.integrationVersion)
+    identity.ls_integration_version = options.integrationVersion;
+  if (options.runtimeVersion)
+    identity.ls_agent_runtime_version = options.runtimeVersion;
+  if (options.turnId)
+    identity.turn_id = options.turnId;
+  if (typeof options.turnNumber === "number")
+    identity.turn_number = options.turnNumber;
+  if (options.approvalPolicy)
+    identity.approval_policy = options.approvalPolicy;
+  if (options.clearSubagent) {
+    identity.ls_subagent_id = void 0;
+    identity.ls_subagent_type = void 0;
+  } else {
+    if (options.subagentId)
+      identity.ls_subagent_id = options.subagentId;
+    if (options.subagentType)
+      identity.ls_subagent_type = options.subagentType;
+  }
+  if (options.toolName) {
+    if (policy.legacyAliases)
+      identity.tool_name = options.toolName;
+    if (options.runName && options.toolName !== options.runName) {
+      identity.ls_tool_name = options.toolName;
+    }
+  }
+  if (options.skillName)
+    identity.ls_skill_name = options.skillName;
+  if (policy.legacyAliases && options.subagentId)
+    identity.agent_id = options.subagentId;
+  if (policy.legacyAliases && options.subagentType)
+    identity.agent_type = options.subagentType;
+  const explicit = {};
+  if (options.modelName !== void 0)
+    explicit.ls_model_name = options.modelName;
+  if (options.usageMetadata !== void 0)
+    explicit.usage_metadata = options.usageMetadata;
+  const provider2 = normalizeProviderMetadata(options.providerMetadata, options.integration, options.runType);
+  const trusted = { ...identity, ...explicit, ...provider2 };
+  if (policy.metadataModePreservesToolName && options.toolName) {
+    trusted.ls_tool_name = options.toolName;
+  }
+  const pieces = [identity, explicit, provider2, options.runSpecific, options.base];
+  const full = policy.fullModePrecedence === "custom-wins" ? pieces : pieces.toReversed();
+  const merged = {};
+  for (const piece of full) {
+    if (piece)
+      Object.assign(merged, piece);
+  }
+  const result = withBothGitMetadataNames(merged);
+  Object.defineProperty(result, TRUSTED_METADATA, { value: trusted });
+  return result;
+}
+function trustedCodingAgentMetadata(metadata) {
+  return metadata?.[TRUSTED_METADATA];
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/metadata/runtime.js
+function forwardsEnvironmentVariable(name, value, environmentMetadata) {
+  return typeof value === "string" && environmentMetadata.prefixes.some((prefix) => name.startsWith(prefix)) && !environmentMetadata.excluded.includes(name) && ![...environmentMetadata.sensitiveSubstrings, ...environmentMetadata.endpointSubstrings].some((part) => name.toLowerCase().includes(part));
+}
+function buildCodingAgentRuntimeMetadata(options) {
+  const { library, sdk, releaseEnvironmentVariables, environmentMetadata } = CODING_AGENT_V1_CONTRACT.runtime;
+  const runtime = {
+    library,
+    runtime: options.runtime,
+    sdk,
+    sdk_version: options.sdkVersion
+  };
+  for (const name of releaseEnvironmentVariables) {
+    const value = options.env[name];
+    if (value !== void 0)
+      runtime[name] = value;
+  }
+  const metadata = {};
+  for (const [name, value] of Object.entries(options.env)) {
+    if (!forwardsEnvironmentVariable(name, value, environmentMetadata))
+      continue;
+    metadata[name === environmentMetadata.revisionId.variable ? environmentMetadata.revisionId.key : name] = value;
+  }
+  return { runtime, metadata };
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/metadata/privacy.js
+function projectCodingAgentMetadata(metadata, integration, status) {
+  const safe = {};
+  for (const [key, value] of Object.entries(metadata ?? {})) {
+    const field4 = CODING_AGENT_V1_CONTRACT.keys.find((entry) => entry.key === key);
+    if (!field4?.metadataModeIntegrations.includes(integration) || value === void 0 || metadataFieldTypeIssue(field4, value) !== void 0) {
+      continue;
+    }
+    safe[key] = value;
+  }
+  safe.status = METADATA_MODE_STATUS_VALUES.includes(status) ? status : "running";
+  safe.ls_tracing_mode = METADATA_MODE_NAME;
+  return safe;
+}
+function metadataForMode(metadata, integration, mode = "full", status) {
+  if (mode === "full")
+    return metadata;
+  const trusted = trustedCodingAgentMetadata(metadata);
+  const source = trusted ?? (CODING_AGENT_INTEGRATION_POLICIES[integration].metadataModeUsesDirectMetadata ? metadata : void 0);
+  return projectCodingAgentMetadata(source, integration, status);
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/metadata/provenance.js
+function prepareCodingAgentMetadataProvenance(value, integration, mode, status = "running") {
+  const source = requirePlainRecord(value, "Run metadata");
+  const declaredIntegration = ownDataField(source, "integration");
+  if (declaredIntegration.present && declaredIntegration.value !== integration) {
+    throw new TypeError("Run metadata integration does not match the lifecycle bridge");
+  }
+  const selected = {};
+  for (const key of CODING_AGENT_METADATA_PROVENANCE_FIELDS) {
+    const field4 = ownDataField(source, key);
+    if (field4.present && field4.value !== void 0)
+      selected[key] = field4.value;
+  }
+  selected["integration"] = integration;
+  const threadId = selected["threadId"];
+  if (typeof threadId !== "string" || threadId.trim().length === 0)
+    return { status: "deferred" };
+  const agentType = selected["agentType"];
+  if (typeof agentType !== "string" || !CODING_AGENT_AGENT_TYPES.includes(agentType)) {
+    throw new TypeError("Run metadata has an invalid agent type");
+  }
+  const runType = selected["runType"];
+  if (typeof runType !== "string" || !CODING_AGENT_RUN_TYPES.includes(runType)) {
+    throw new TypeError("Run metadata has an invalid run type");
+  }
+  for (const key of ["usageMetadata", "providerMetadata", "runSpecific", "base"]) {
+    if (selected[key] !== void 0)
+      selected[key] = canonicalJsonObject(selected[key], `Run metadata ${key}`);
+  }
+  selected["providerMetadata"] = normalizeProviderMetadata(selected["providerMetadata"], integration, runType);
+  if (mode === "metadata") {
+    delete selected["base"];
+    delete selected["runSpecific"];
+  }
+  const options = selected;
+  return {
+    status: "ready",
+    value: mode === "metadata" ? projectMetadataProvenance(options, integration, status) : options
+  };
+}
+function projectMetadataProvenance(options, integration, status) {
+  const projection = metadataForMode(buildCodingAgentMetadata(options), integration, "metadata", status) ?? {};
+  const safe = {
+    integration,
+    threadId: projectedString(projection, "thread_id"),
+    agentType: projectedString(projection, "ls_agent_type"),
+    runType: options.runType
+  };
+  for (const [optionKey, metadataKey] of CODING_AGENT_METADATA_PROJECTION_FIELDS) {
+    if (Object.hasOwn(projection, metadataKey))
+      safe[optionKey] = projection[metadataKey];
+  }
+  if (options.clearSubagent === true)
+    safe["clearSubagent"] = true;
+  if (typeof options.toolName === "string" && (projection["ls_tool_name"] === options.toolName || projection["tool_name"] === options.toolName)) {
+    safe["toolName"] = options.toolName;
+    if (typeof options.runName === "string")
+      safe["runName"] = options.runName;
+  }
+  if (Object.hasOwn(projection, "usage_metadata"))
+    safe["usageMetadata"] = projection["usage_metadata"];
+  const provider2 = normalizeProviderMetadata(options.providerMetadata, integration, options.runType);
+  const allowedProvider = Object.fromEntries(Object.entries(provider2).filter(([key]) => Object.hasOwn(projection, key)));
+  if (Object.keys(allowedProvider).length > 0)
+    safe["providerMetadata"] = allowedProvider;
+  return safe;
+}
+function projectedString(source, key) {
+  const value = source[key];
+  if (typeof value !== "string" || value.trim().length === 0) {
+    throw new TypeError(`Metadata projection ${key} is required`);
+  }
+  return value;
+}
 
 // node_modules/.pnpm/langsmith@0.11.8/node_modules/langsmith/internal/tslib.mjs
 function __classPrivateFieldSet(receiver, state, value, kind, f2) {
@@ -1324,9 +4515,9 @@ var validatePositiveInteger = (name, n2) => {
   }
   return n2;
 };
-var safeJSON = (text) => {
+var safeJSON = (text2) => {
   try {
-    return JSON.parse(text);
+    return JSON.parse(text2);
   } catch (err) {
     return void 0;
   }
@@ -2407,8 +5598,8 @@ async function defaultParseResponse(client, props) {
       const json = await response.json();
       return json;
     }
-    const text = await response.text();
-    return text;
+    const text2 = await response.text();
+    return text2;
   })();
   loggerFor(client).debug(`[${requestLogID}] response parsed`, formatRequestDetails({
     retryOfRequestLogID,
@@ -9085,7 +12276,7 @@ var Client = class _Client {
       const key = getHeaderKey(name);
       return key ? headers[key] : void 0;
     };
-    const hasApiKey = hasValue(getHeader("x-api-key"));
+    const hasApiKey2 = hasValue(getHeader("x-api-key"));
     const authorization = getHeader("authorization");
     const hasExplicitAuthorization = hasValue(authorization) && !this.isProfileManagedAuthorizationHeader(authorization ?? "", profileManagedAuthorization);
     if (this.apiKey !== void 0 && authHeader.name === "x-api-key") {
@@ -9093,13 +12284,13 @@ var Client = class _Client {
       if (authorizationKey) {
         delete headers[authorizationKey];
       }
-      if (!hasApiKey) {
+      if (!hasApiKey2) {
         headers["x-api-key"] = authHeader.value;
       }
       return { ...init, headers };
     }
     if (authHeader.name === "Authorization") {
-      if (!hasApiKey && !hasExplicitAuthorization) {
+      if (!hasApiKey2 && !hasExplicitAuthorization) {
         const authorizationKey = getHeaderKey("authorization");
         if (authorizationKey && authorizationKey !== "Authorization") {
           delete headers[authorizationKey];
@@ -9113,7 +12304,7 @@ var Client = class _Client {
       if (authorizationKey) {
         delete headers[authorizationKey];
       }
-      if (!hasApiKey) {
+      if (!hasApiKey2) {
         headers["x-api-key"] = authHeader.value;
       }
     }
@@ -9625,19 +12816,19 @@ var Client = class _Client {
    * authenticate (see `hasExplicitAuthHeader`), so those must survive.
    */
   get _sdkControlledHeaders() {
-    const names = /* @__PURE__ */ new Set();
+    const names2 = /* @__PURE__ */ new Set();
     if (this.apiKey !== void 0) {
-      names.add("x-api-key");
+      names2.add("x-api-key");
     } else {
       const profileAuthHeader = this.profileAuth?.currentAuthHeader();
       if (profileAuthHeader) {
-        names.add(profileAuthHeader.name.toLowerCase());
+        names2.add(profileAuthHeader.name.toLowerCase());
       }
     }
     if (this.workspaceId) {
-      names.add("x-tenant-id");
+      names2.add("x-tenant-id");
     }
-    return names;
+    return names2;
   }
   /**
    * Headers supplied by the caller, through either `config.headers` or
@@ -12260,12 +15451,12 @@ Message: ${Array.isArray(result.detail) ? result.detail.join("\n") : "Unspecifie
     }
     const selectFields = new Set(select ?? []);
     if (includeAttachments === true) {
-      for (const field2 of ["attachment_urls", "outputs", "metadata"]) {
-        selectFields.add(field2);
+      for (const field4 of ["attachment_urls", "outputs", "metadata"]) {
+        selectFields.add(field4);
       }
     }
-    for (const field2 of selectFields) {
-      params.append("select", field2);
+    for (const field4 of selectFields) {
+      params.append("select", field4);
     }
     if (excludeDefaultFields === true) {
       params.append("exclude_default_fields", "true");
@@ -14334,8 +17525,8 @@ function setContextVar(runTree, key, value) {
 var TIMESTAMP_LENGTH = 36;
 var UUID_NAMESPACE_DNS = "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
 function getReplicaKey(replica) {
-  const sortedKeys = Object.keys(replica).sort();
-  const keyData = sortedKeys.map((key) => `${key}:${replica[key] ?? ""}`).join("|");
+  const sortedKeys2 = Object.keys(replica).sort();
+  const keyData = sortedKeys2.map((key) => `${key}:${replica[key] ?? ""}`).join("|");
   return v5_default(keyData, UUID_NAMESPACE_DNS);
 }
 function stripNonAlphanumeric(input) {
@@ -15390,6 +18581,19 @@ function _checkEndpointEnvUnset(parsed) {
   }
 }
 
+// node_modules/.pnpm/langsmith@0.11.8/node_modules/langsmith/lib/uuid.mjs
+function computeRunIdForSecondaryReplica(runId, projectName) {
+  if (typeof projectName !== "string" || projectName.length === 0) {
+    throw new Error("projectName must be a non-empty string");
+  }
+  assertUuid(runId, "runId");
+  const normalizedRunId = runId.toLowerCase();
+  if (getUuidVersion(normalizedRunId) !== 7) {
+    throw new Error("runId must be a UUID v7");
+  }
+  return nonCryptographicUuid7Deterministic(normalizedRunId, projectName);
+}
+
 // node_modules/.pnpm/langsmith@0.11.8/node_modules/langsmith/lib/singletons/traceable.mjs
 var MockAsyncLocalStorage = class {
   getStore() {
@@ -15413,15 +18617,534 @@ var AsyncLocalStorageProvider = class {
 };
 var AsyncLocalStorageProviderSingleton = new AsyncLocalStorageProvider();
 
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/privacy/constants.js
+var MUTED_TRACE_CONTENT = "[LangSmith system notice: content omitted because tracing is muted.]";
+var METADATA_MODE_RUN_CONFIG_FIELDS = [
+  "client",
+  "id",
+  "name",
+  "run_type",
+  "project_name",
+  "start_time",
+  "end_time",
+  "parent_run",
+  "parent_run_id",
+  "trace_id",
+  "dotted_order",
+  "distributedParentId"
+];
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/privacy/run-tree.js
+function mutedContent(role) {
+  return { messages: [{ role, content: MUTED_TRACE_CONTENT }] };
+}
+function statusOfRun(run) {
+  const metadataStatus = run.extra?.metadata?.status;
+  if (run.error != null || metadataStatus === "error")
+    return "error";
+  if (run.end_time != null || metadataStatus === "completed")
+    return "completed";
+  return "running";
+}
+function projectReplica(replica) {
+  if (!replica || typeof replica !== "object")
+    return replica;
+  if (Array.isArray(replica))
+    return { projectName: replica[0] };
+  const { updates: _updates, ...safe } = replica;
+  return safe;
+}
+function extraForMode(metadata, integration, status) {
+  return {
+    metadata,
+    toJSON() {
+      const currentStatus = this.metadata?.status;
+      const safeStatus = currentStatus === "running" || currentStatus === "completed" || currentStatus === "error" ? currentStatus : status;
+      return {
+        metadata: projectCodingAgentMetadata(this.metadata, integration, safeStatus)
+      };
+    }
+  };
+}
+function configForMetadataMode(config, integration, privacyContext) {
+  const source = config;
+  const status = privacyContext?.status ?? (source.error != null ? "error" : source.end_time != null ? "completed" : "running");
+  const originalExtra = source.extra;
+  const safe = {};
+  for (const key of METADATA_MODE_RUN_CONFIG_FIELDS) {
+    if (key in source && source[key] !== void 0)
+      safe[key] = source[key];
+  }
+  if (Array.isArray(source.replicas))
+    safe.replicas = source.replicas.map(projectReplica);
+  if (Array.isArray(source.tags) && source.tags.length === 0)
+    safe.tags = [];
+  safe.inputs = mutedContent("user");
+  safe.outputs = mutedContent("assistant");
+  safe.extra = extraForMode(metadataForMode(originalExtra?.metadata, integration, "metadata", status) ?? {}, integration, status);
+  return safe;
+}
+function sanitizeRunTree(run, integration) {
+  const status = statusOfRun(run);
+  const metadata = projectCodingAgentMetadata(run.extra?.metadata, integration, status);
+  run.inputs = mutedContent("user");
+  run.outputs = mutedContent("assistant");
+  delete run.error;
+  run.serialized = {};
+  if (!Array.isArray(run.tags) || run.tags.length > 0)
+    delete run.tags;
+  delete run.reference_example_id;
+  delete run.attachments;
+  delete run.events;
+  if (run.replicas)
+    run.replicas = run.replicas.map(projectReplica);
+  for (const child of run.child_runs ?? [])
+    sanitizeRunTree(child, integration);
+  run.extra = extraForMode(metadata, integration, status);
+}
+function protectRunTree(run, integration) {
+  sanitizeRunTree(run, integration);
+  const createChild = run.createChild.bind(run);
+  run.createChild = (config) => protectRunTree(createChild(configForMetadataMode(config, integration)), integration);
+  const postRun = run.postRun.bind(run);
+  run.postRun = async (excludeChildRuns = true) => {
+    sanitizeRunTree(run, integration);
+    if (!excludeChildRuns) {
+      const childRuns = [...run.child_runs];
+      await postRun(true);
+      for (const childRun of childRuns)
+        await childRun.postRun(false);
+      return;
+    }
+    return postRun(excludeChildRuns);
+  };
+  const patchRun = run.patchRun.bind(run);
+  run.patchRun = (options) => {
+    sanitizeRunTree(run, integration);
+    return patchRun({ excludeInputs: false, ...options });
+  };
+  const end = run.end.bind(run);
+  run.end = (outputs, error, endTime, metadata) => {
+    const status = error != null ? "error" : endTime != null ? "completed" : statusOfRun(run);
+    const safeMetadata = metadataForMode(metadata, integration, "metadata", status) ?? { status };
+    return end(mutedContent("assistant"), void 0, endTime, safeMetadata);
+  };
+  const toJSON = run.toJSON.bind(run);
+  run.toJSON = () => {
+    sanitizeRunTree(run, integration);
+    return toJSON();
+  };
+  return run;
+}
+function preserveFullModePatchInputs(run) {
+  const createChild = run.createChild.bind(run);
+  run.createChild = (config) => preserveFullModePatchInputs(createChild(config));
+  const patchRun = run.patchRun.bind(run);
+  run.patchRun = (options) => patchRun({ excludeInputs: false, ...options });
+  return run;
+}
+function createCodingAgentRunTree(config, integration, mode = "full", privacyContext) {
+  const routed = config.replicas === void 0 ? { ...config, replicas: [] } : config;
+  const run = new RunTree(mode === "metadata" ? configForMetadataMode(routed, integration, privacyContext) : routed);
+  return mode === "metadata" ? protectRunTree(run, integration) : preserveFullModePatchInputs(run);
+}
+function survivingCodingAgentPatchFields(projectedRun, fields) {
+  return fields.filter((field4) => {
+    const descriptor = Object.getOwnPropertyDescriptor(projectedRun, field4);
+    return descriptor?.enumerable === true && "value" in descriptor && descriptor.value !== void 0;
+  });
+}
+
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/upload/constants.js
+var UPLOAD_ACCOUNT_FINGERPRINT_PREFIX = "account_";
+var UPLOAD_DESTINATION_ID_PREFIX = "destination_";
+var UPLOAD_FINGERPRINT_LENGTH = 32;
+var UPLOAD_ALREADY_RECEIVED_STATUS = 409;
+var UPLOAD_CONTROL_CHARACTER_PATTERN = /\p{Cc}/u;
+var UPLOAD_API_URL_TRAILING_SLASH_PATTERN = /\/$/;
+var UPLOAD_AGENT_ADDRESS = "lrn:agents/{agentId}/environments/production";
+var UPLOAD_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+var UPLOAD_REPLICA_UUID_V7_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 var UPLOAD_REPLICA_UUID_V5_NAMESPACE = "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
 var UPLOAD_REPLICA_UUID_V5_NAMESPACE_BYTES = Buffer.from(UPLOAD_REPLICA_UUID_V5_NAMESPACE.replaceAll("-", ""), "hex");
+var UPLOAD_REPLICA_UUID_V5_DOMAIN = "langchain-upload-replica-v1";
+var UPLOAD_REPLICA_DOTTED_ORDER_ID_LENGTH = 36;
+var UPLOAD_REPLICA_IDENTITY_UPDATE_FIELDS = /* @__PURE__ */ new Set([
+  "id",
+  "name",
+  "run_type",
+  "start_time",
+  "parent_run_id",
+  "session_id",
+  "session_name",
+  "trace_id",
+  "dotted_order"
+]);
+var UPLOAD_REPLICA_PATCH_UPDATE_FIELDS = /* @__PURE__ */ new Set([
+  "inputs",
+  "outputs",
+  "end_time",
+  "extra",
+  "tags",
+  "error",
+  "serialized",
+  "reference_example_id",
+  "events"
+]);
+var UPLOAD_PATCH_FIELDS = /* @__PURE__ */ new Set([
+  "inputs",
+  "outputs",
+  "end_time",
+  "error",
+  "tags",
+  "serialized",
+  "events",
+  "reference_example_id"
+]);
+var UPLOAD_REDACTED_FIELDS = ["inputs", "outputs"];
+var UPLOAD_FAILED_MESSAGE = "LangSmith upload failed";
+var UPLOAD_RETRYABLE_STATUSES = [408, 409, 429];
+var UPLOAD_SDK_MAX_RETRIES = 0;
+var UPLOAD_BUN_RUNTIME = "bun";
+var UPLOAD_NODE_RUNTIME = "node";
+var UPLOAD_DOTTED_ORDER_SEGMENT = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(\d{6})Z/;
+var UPLOAD_REQUEST_TIMEOUT_MS = 15e3;
+var UPLOAD_SEND_DEADLINE_MS = 2e4;
 var UPLOAD_BATCH_LIMITS = { maxRuns: 100, maxBytes: 8 * 1024 * 1024 };
+var UPLOAD_ALREADY_RECEIVED_MESSAGE = "already received";
+var UPLOAD_DEADLINE_MESSAGE = "LangSmith upload did not finish in time";
+var UPLOAD_RECEIPT_MISSING_MESSAGE = "The upload returned no receipt";
+var UPLOAD_ERROR_NAME = "UploadError";
+var UPLOAD_SERVER_ERROR_MIN_STATUS = 500;
+var UPLOAD_UNKNOWN_DESTINATION_MESSAGE = "Unknown upload destination";
+var UPLOAD_SAMPLING_RATE_VARIABLES = [
+  "LANGSMITH_TRACING_SAMPLING_RATE",
+  "LANGCHAIN_TRACING_SAMPLING_RATE"
+];
+var UPLOAD_SAMPLING_HASH = "sha256";
+var UPLOAD_SAMPLING_BUCKET_BYTES = 6;
+var UPLOAD_DOTTED_ORDER_ROOT_ID = /^\d{8}T\d+Z([0-9a-f-]{36})/i;
+var UPLOAD_SDK_API_KEY_FIELD = "apiKey";
+var UPLOAD_SDK_API_URL_FIELD = "apiUrl";
+var UPLOAD_AUTHORIZATION_HEADER = "Authorization";
+var UPLOAD_MANAGED_HEADERS = { "X-LangSmith-Team-Tags": "true" };
+var UPLOAD_BEARER_PATTERN = /^Bearer /u;
+var UPLOAD_LOGIN_UNUSABLE_MESSAGE = "The LangSmith SDK would not send this destination's uploads with the CLI login on its own server, so nothing is uploaded to it";
+var UPLOAD_KEY_UNUSABLE_MESSAGE = "The LangSmith SDK read this destination's API key as empty, so nothing is uploaded to it";
+var UPLOAD_CREDENTIAL_REQUIRED_MESSAGE = "An API key or a LangSmith CLI login is required for each upload destination";
+var UPLOAD_LOGIN_INVALID_MESSAGE = "Invalid upload login";
+var UPLOAD_LOGIN_FIELD_NAMES = {
+  configPath: "login config path",
+  profile: "login profile",
+  workspaceId: "login workspace ID"
+};
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/upload/client.js
+var rejectedAuthorizations = /* @__PURE__ */ new WeakMap();
+function createUploadClient(options) {
+  const { apiKey, apiUrl, workspaceId, login, anonymizer, redactedFields } = options;
+  const auth = login === void 0 ? { apiKey: apiKey ?? "", workspaceId: workspaceId ?? "" } : {
+    profile: login.profile,
+    profileConfigPath: login.configPath,
+    preferProfileAuth: true,
+    ...login.workspaceId === void 0 ? {} : { workspaceId: login.workspaceId }
+  };
+  const config = {
+    ...auth,
+    apiUrl,
+    autoBatchTracing: false,
+    manualFlushMode: true,
+    timeout_ms: UPLOAD_REQUEST_TIMEOUT_MS,
+    callerOptions: { maxRetries: UPLOAD_SDK_MAX_RETRIES },
+    disablePromptCache: true,
+    debug: false,
+    omitTracedRuntimeInfo: true,
+    tracingMode: "langsmith",
+    headers: UPLOAD_MANAGED_HEADERS,
+    ...anonymizer === void 0 ? {} : { anonymizer, hideMetadata: anonymizer },
+    ...redactedFields?.includes("inputs") ? { hideInputs: false } : {},
+    ...redactedFields?.includes("outputs") ? { hideOutputs: false } : {},
+    fetchImplementation: async (input, init) => {
+      const response = await fetch(input, init);
+      if (response.status === LOGIN_EXPIRED_STATUS || response.status === LOGIN_NO_ACCESS_STATUS)
+        rejectedAuthorizations.set(client, new Headers(init?.headers).get(UPLOAD_AUTHORIZATION_HEADER) ?? "");
+      return response;
+    }
+  };
+  const client = new Client(config);
+  return client;
+}
+function takeRejectedAccessToken(client) {
+  const authorization = rejectedAuthorizations.get(client);
+  rejectedAuthorizations.delete(client);
+  return authorization?.replace(UPLOAD_BEARER_PATTERN, "") || void 0;
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/upload/destination-identity.js
 import { createHash as createHash4 } from "node:crypto";
 
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/auth/credential.js
+function refusedLoginReplicas(replicas, apiUrl) {
+  const refused = (replicas ?? []).filter((replica) => sdkSetting(replica.apiKey) === void 0 && replica.apiUrl !== void 0).map(({ apiUrl: url }) => url).filter((url) => !sameServer(url, apiUrl));
+  return refused.length === 0 ? void 0 : fillTemplate(LOGIN_REPLICA_REFUSED_REASON, { urls: refused.join(", "), apiUrl });
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/upload/destination-identity.js
+function resolveUploadDestinationIdentities(options) {
+  if (!Array.isArray(options.destinations) || options.destinations.length === 0) {
+    throw new TypeError("At least one upload destination is required");
+  }
+  if (options.replicas !== void 0 && !Array.isArray(options.replicas)) {
+    throw new TypeError("Upload replicas must be an array");
+  }
+  if (typeof options.redact !== "boolean")
+    throw new TypeError("A redaction setting is required");
+  const replicas = options.replicas ?? [];
+  if (replicas.length > 0 && options.destinations.length !== 1) {
+    throw new TypeError("A replica upload requires exactly one primary destination");
+  }
+  const primary = options.destinations[0];
+  const routedReplicas = primary && typeof primary === "object" && !hasApiKey(primary.apiKey) ? replicas.filter((replica) => !replica || typeof replica !== "object" || hasApiKey(replica.apiKey) || primary.login !== void 0 && (replica.apiUrl === void 0 || sameServer(replica.apiUrl, primary.apiUrl))) : replicas;
+  if (replicas.length > 0 && routedReplicas.length === 0 && primary?.login !== void 0)
+    throw new TypeError(refusedLoginReplicas(replicas, primary.apiUrl));
+  const primaryProjectName = routedReplicas.length === 0 || primary === void 0 ? void 0 : normalizeRequiredText(primary.projectName, "project name");
+  const destinations = routedReplicas.length === 0 ? options.destinations.map((destination) => resolveDestination(destination)) : routedReplicas.map((replica) => resolveReplicaDestination(replica, primary, primaryProjectName));
+  const ids = /* @__PURE__ */ new Set();
+  for (const destination of destinations) {
+    if (ids.has(destination.id))
+      throw new TypeError("Upload destinations must be unique");
+    ids.add(destination.id);
+  }
+  const fingerprints = destinations.map(({ id }) => id).toSorted();
+  const accountFingerprint = `${UPLOAD_ACCOUNT_FINGERPRINT_PREFIX}${fingerprint(JSON.stringify({
+    destinations: fingerprints,
+    redact: options.redact,
+    redactExtraRules: options.redactExtraRules ?? null
+  }))}`;
+  return { accountFingerprint, destinations };
+}
+function resolveDestination(config, sourceProjectName, updates, replicaProjectName) {
+  if (!config || typeof config !== "object")
+    throw new TypeError("Invalid upload destination");
+  const login = hasApiKey(config.apiKey) ? void 0 : normalizeLogin(config.login);
+  if (login === void 0 && !hasApiKey(config.apiKey)) {
+    throw new TypeError(UPLOAD_CREDENTIAL_REQUIRED_MESSAGE);
+  }
+  const apiUrl = normalizeApiUrl(config.apiUrl);
+  const projectName = normalizeRequiredText(config.projectName, "project name");
+  const agentId = config.agentId === void 0 ? void 0 : normalizeRequiredText(config.agentId, "agent ID");
+  const workspaceId = config.workspaceId === void 0 ? void 0 : sdkSetting(normalizeRequiredText(config.workspaceId, "workspace ID"));
+  const identity = JSON.stringify({
+    ...login === void 0 ? { apiKey: config.apiKey } : { login },
+    apiUrl,
+    workspaceId: workspaceId ?? null,
+    ...sourceProjectName === void 0 ? {} : { projectName: replicaProjectName ?? null, updates: updates ?? null }
+  });
+  const id = `${UPLOAD_DESTINATION_ID_PREFIX}${fingerprint(identity)}`;
+  return {
+    id,
+    ...login === void 0 ? { apiKey: config.apiKey } : { login },
+    apiUrl,
+    projectName,
+    ...agentId === void 0 ? {} : { agentId },
+    ...workspaceId === void 0 ? {} : { workspaceId },
+    ...sourceProjectName === void 0 ? {} : { sourceProjectName },
+    ...updates === void 0 ? {} : { updates }
+  };
+}
+function resolveReplicaDestination(replica, primary, primaryProjectName) {
+  if (!replica || typeof replica !== "object")
+    throw new TypeError("Invalid upload replica");
+  const updates = snapshotReplicaUpdates(replica.updates);
+  const workspaceId = replica.workspaceId ?? primary.workspaceId;
+  const ownKey = hasApiKey(replica.apiKey);
+  const apiKey = ownKey ? replica.apiKey : primary.apiKey;
+  return resolveDestination({
+    ...apiKey === void 0 ? {} : { apiKey },
+    ...!ownKey && primary.login ? { login: primary.login } : {},
+    apiUrl: replica.apiUrl ?? primary.apiUrl,
+    projectName: replica.projectName ?? primary.projectName,
+    ...replica.projectName === void 0 && primary.agentId !== void 0 && !ownKey && (replica.apiUrl === void 0 || replica.apiUrl === primary.apiUrl) && (replica.workspaceId === void 0 || replica.workspaceId === primary.workspaceId) ? { agentId: primary.agentId } : {},
+    ...workspaceId === void 0 ? {} : { workspaceId }
+  }, primaryProjectName, updates, replica.projectName === void 0 ? null : normalizeRequiredText(replica.projectName, "project name"));
+}
+function snapshotReplicaUpdates(value) {
+  if (value === void 0)
+    return void 0;
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    throw new TypeError("Replica updates must be an object");
+  }
+  let snapshot;
+  try {
+    snapshot = JSON.parse(JSON.stringify(value));
+  } catch {
+    throw new TypeError("Replica updates must be JSON serializable");
+  }
+  if (snapshot === null || typeof snapshot !== "object" || Array.isArray(snapshot)) {
+    throw new TypeError("Replica updates must be an object");
+  }
+  const updates = snapshot;
+  for (const field4 of Object.keys(updates)) {
+    if (UPLOAD_REPLICA_IDENTITY_UPDATE_FIELDS.has(field4)) {
+      throw new TypeError("Replica updates cannot override run identity");
+    }
+    if (!UPLOAD_REPLICA_PATCH_UPDATE_FIELDS.has(field4)) {
+      throw new TypeError("Unsupported replica update field");
+    }
+    if (field4 === "extra" && (updates[field4] === null || typeof updates[field4] !== "object" || Array.isArray(updates[field4]))) {
+      throw new TypeError("Replica extra updates must be an object");
+    }
+  }
+  return canonicalJsonObject(updates, "Replica updates");
+}
+function normalizeApiUrl(value) {
+  if (typeof value !== "string" || value.trim().length === 0) {
+    throw new TypeError("An API endpoint is required for each upload destination");
+  }
+  let endpoint;
+  try {
+    endpoint = new URL(value);
+  } catch {
+    throw new TypeError("Invalid upload API endpoint");
+  }
+  if (endpoint.protocol !== "https:" && endpoint.protocol !== "http:" || endpoint.username.length > 0 || endpoint.password.length > 0 || endpoint.search.length > 0 || endpoint.hash.length > 0) {
+    throw new TypeError("Invalid upload API endpoint");
+  }
+  return endpoint.toString().replace(UPLOAD_API_URL_TRAILING_SLASH_PATTERN, "");
+}
+function normalizeRequiredText(value, name) {
+  if (typeof value !== "string" || value.trim().length === 0 || UPLOAD_CONTROL_CHARACTER_PATTERN.test(value)) {
+    throw new TypeError(`Invalid upload ${name}`);
+  }
+  return value.trim();
+}
+function normalizeLogin(login) {
+  if (login === void 0)
+    return void 0;
+  if (!login || typeof login !== "object")
+    throw new TypeError(UPLOAD_LOGIN_INVALID_MESSAGE);
+  const workspaceId = login.workspaceId === void 0 ? void 0 : sdkSetting(normalizeRequiredText(login.workspaceId, UPLOAD_LOGIN_FIELD_NAMES.workspaceId));
+  return {
+    configPath: normalizeRequiredText(login.configPath, UPLOAD_LOGIN_FIELD_NAMES.configPath),
+    profile: normalizeRequiredText(login.profile, UPLOAD_LOGIN_FIELD_NAMES.profile),
+    ...workspaceId === void 0 ? {} : { workspaceId }
+  };
+}
+function hasApiKey(value) {
+  return sdkSetting(value) !== void 0;
+}
+function fingerprint(value) {
+  return createHash4("sha256").update(value).digest("hex").slice(0, UPLOAD_FINGERPRINT_LENGTH);
+}
+
 // node_modules/.pnpm/langsmith@0.11.8/node_modules/langsmith/lib/anonymizer/index.mjs
+function extractStringNodes(data, options) {
+  const parsedOptions = { ...options, maxDepth: options.maxDepth ?? 10 };
+  const queue = [[data, 0, "", null, ""]];
+  let nextId = 0;
+  const result = [];
+  let head = 0;
+  while (head < queue.length) {
+    const [value, depth, path3, parent, key] = queue[head++];
+    if (typeof value === "string") {
+      result.push({
+        value,
+        path: path3,
+        parent,
+        key,
+        _id: nextId++
+      });
+    } else if (Array.isArray(value)) {
+      if (depth >= parsedOptions.maxDepth)
+        continue;
+      for (let i = 0; i < value.length; i++) {
+        queue.push([
+          value[i],
+          depth + 1,
+          `${path3}[${i}]`,
+          value,
+          String(i)
+        ]);
+      }
+    } else if (typeof value === "object" && value != null) {
+      if (depth >= parsedOptions.maxDepth)
+        continue;
+      for (const [k, nestedValue] of Object.entries(value)) {
+        queue.push([
+          nestedValue,
+          depth + 1,
+          path3 ? `${path3}.${k}` : k,
+          value,
+          k
+        ]);
+      }
+    }
+  }
+  return result;
+}
+function deepClone(data) {
+  return JSON.parse(JSON.stringify(data));
+}
+function createAnonymizer(replacer, options) {
+  return (data) => {
+    let mutateValue = deepClone(data);
+    const nodes = extractStringNodes(mutateValue, {
+      maxDepth: options?.maxDepth
+    });
+    const processor = Array.isArray(replacer) ? (() => {
+      const replacers = replacer.map(({ pattern, type, replace }) => {
+        if (type != null && type !== "pattern")
+          throw new Error("Invalid anonymizer type");
+        return [
+          typeof pattern === "string" ? new RegExp(pattern, "g") : pattern,
+          replace ?? "[redacted]"
+        ];
+      });
+      if (replacers.length === 0)
+        throw new Error("No replacers provided");
+      return {
+        maskNodes: (nodes2) => {
+          return nodes2.reduce((memo, item) => {
+            const newValue = replacers.reduce((value, [regex, replace]) => {
+              const result = value.replace(regex, replace);
+              regex.lastIndex = 0;
+              return result;
+            }, item.value);
+            if (newValue !== item.value) {
+              memo.push({ ...item, value: newValue });
+            }
+            return memo;
+          }, []);
+        }
+      };
+    })() : typeof replacer === "function" ? {
+      maskNodes: (nodes2) => nodes2.reduce((memo, item) => {
+        const newValue = replacer(item.value, item.path);
+        if (newValue !== item.value) {
+          memo.push({ ...item, value: newValue });
+        }
+        return memo;
+      }, [])
+    } : replacer;
+    const nodesById = /* @__PURE__ */ new Map();
+    for (const node of nodes) {
+      nodesById.set(node._id, node);
+    }
+    const toUpdate = processor.maskNodes(nodes);
+    for (const node of toUpdate) {
+      if (node.path === "") {
+        mutateValue = node.value;
+      } else {
+        const asInternal = node;
+        const internal = asInternal._id !== void 0 ? nodesById.get(asInternal._id) : nodes.find((n2) => n2.path === node.path);
+        if (internal) {
+          internal.parent[internal.key] = node.value;
+        }
+      }
+    }
+    return mutateValue;
+  };
+}
 var SECRET_PLACEHOLDER = "[SECRET_DETECTED]";
 var DEFAULT_SECRET_RULES = [
   // ── Provider API keys (prefix-anchored) ─────────────────────────────────
@@ -15519,22 +19242,2179 @@ var DEFAULT_SECRET_RULES = [
     replace: `$1${SECRET_PLACEHOLDER}$2`
   }
 ];
+function createSecretAnonymizer(options) {
+  const rules = [...DEFAULT_SECRET_RULES, ...options?.extraRules ?? []];
+  return createAnonymizer(rules, { maxDepth: options?.maxDepth ?? 24 });
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/upload/redaction.js
+function createUploadAnonymizer(enabled, extraRules) {
+  if (!enabled)
+    return void 0;
+  const normalizedRules = extraRules?.map(({ pattern, replace }) => ({
+    pattern,
+    ...replace === void 0 ? {} : { replace }
+  }));
+  return createSecretAnonymizer(normalizedRules === void 0 ? {} : { extraRules: normalizedRules });
+}
+function redactSdkOmittedFields(payload, anonymizer) {
+  if (!anonymizer)
+    return;
+  if (payload["tags"] !== void 0)
+    payload["tags"] = anonymizer(payload["tags"]);
+  if (payload["serialized"] !== void 0) {
+    payload["serialized"] = anonymizer(payload["serialized"]);
+  }
+  if (payload["events"] !== void 0)
+    payload["events"] = anonymizer(payload["events"]);
+}
+function normalizedRedactedFields(value) {
+  if (value === void 0)
+    return [];
+  if (!Array.isArray(value) || value.some((field4) => !UPLOAD_REDACTED_FIELDS.includes(field4)) || new Set(value).size !== value.length) {
+    throw new TypeError("Redacted fields must be unique inputs or outputs");
+  }
+  return UPLOAD_REDACTED_FIELDS.filter((field4) => value.includes(field4));
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/upload/destinations.js
+function resolveUploadDestinations(options) {
+  const resolved = resolveUploadDestinationIdentities(options);
+  const destinations = resolved.destinations.map((destination) => {
+    const anonymizer = createUploadAnonymizer(options.redact, options.redactExtraRules);
+    const client = createUploadClient({
+      ...destination,
+      ...anonymizer === void 0 ? {} : { anonymizer }
+    });
+    if (destination.login === void 0 && Reflect.get(client, UPLOAD_SDK_API_KEY_FIELD) === void 0)
+      throw new TypeError(UPLOAD_KEY_UNUSABLE_MESSAGE);
+    if (destination.login !== void 0 && !usesLogin(destination.login, client))
+      throw new TypeError(UPLOAD_LOGIN_UNUSABLE_MESSAGE);
+    return {
+      ...destination,
+      ...anonymizer === void 0 ? {} : { anonymizer },
+      client
+    };
+  });
+  return { accountFingerprint: resolved.accountFingerprint, destinations };
+}
+function usesLogin(login, client) {
+  if (Reflect.get(client, UPLOAD_SDK_API_KEY_FIELD) !== void 0)
+    return false;
+  const loginUrl = readProfileAt(login.configPath, login.profile)?.apiUrl;
+  const clientUrl = Reflect.get(client, UPLOAD_SDK_API_URL_FIELD);
+  return loginUrl === void 0 || typeof clientUrl === "string" && sameServer(clientUrl, loginUrl);
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/upload/client-cache.js
+function createUploadClientCache() {
+  const clientsByMode = /* @__PURE__ */ new Map();
+  return {
+    forSubmission(destination, submission) {
+      const redactedFields = normalizedRedactedFields(submission.redactedFields).filter((field4) => submission.privacyMode === "full" && !(submission.operation === "patch" && field4 === "outputs" && Object.hasOwn(destination.updates ?? {}, "outputs")));
+      let client = destination.client;
+      if (redactedFields.length > 0) {
+        const key = JSON.stringify([destination.id, redactedFields]);
+        const previous = clientsByMode.get(key);
+        client = previous ?? createUploadClient({ ...destination, redactedFields });
+        if (previous === void 0)
+          clientsByMode.set(key, client);
+      }
+      return client;
+    }
+  };
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/upload/errors.js
+var UploadError = class extends Error {
+  retryable;
+  status;
+  loginRejected;
+  constructor(cause, login = false) {
+    super(UPLOAD_FAILED_MESSAGE, { cause });
+    this.name = UPLOAD_ERROR_NAME;
+    const status = failureStatus(cause);
+    this.status = status;
+    this.loginRejected = login && status === LOGIN_EXPIRED_STATUS;
+    this.retryable = status === void 0 || status >= UPLOAD_SERVER_ERROR_MIN_STATUS || UPLOAD_RETRYABLE_STATUSES.includes(status);
+  }
+};
+function isAlreadyReceived(cause) {
+  return failureStatus(cause) === UPLOAD_ALREADY_RECEIVED_STATUS && describe(cause).includes(UPLOAD_ALREADY_RECEIVED_MESSAGE);
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/upload/runtime-metadata.js
+function applyRuntimeMetadata(payload, privacyMode) {
+  if (privacyMode !== "full")
+    return;
+  const added = buildCodingAgentRuntimeMetadata({
+    env: process.env,
+    runtime: "Bun" in globalThis ? UPLOAD_BUN_RUNTIME : UPLOAD_NODE_RUNTIME,
+    sdkVersion: VERSION
+  });
+  const extra = payload.extra ?? {};
+  const metadata = { ...added.metadata, ...extra["metadata"] };
+  payload.extra = {
+    ...extra,
+    runtime: { ...added.runtime, ...extra["runtime"] },
+    metadata
+  };
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/upload/replica-identifiers.js
 import { createHash as createHash5 } from "node:crypto";
+function contextForDestination(context, destination) {
+  if (destination.sourceProjectName === void 0)
+    return context;
+  return remapReplicaRunContext(context, destination.sourceProjectName, destination.projectName);
+}
+function runIdForDestination(runId, destination) {
+  if (destination.sourceProjectName === void 0 || destination.sourceProjectName === destination.projectName) {
+    return runId;
+  }
+  return remapReplicaRunId(runId, destination.projectName);
+}
+function remapReplicaRunContext(context, sourceProjectName, destinationProjectName) {
+  if (sourceProjectName === destinationProjectName)
+    return context;
+  return {
+    ...context,
+    id: remapReplicaRunId(context.id, destinationProjectName),
+    ...context.parent_run_id === void 0 ? {} : { parent_run_id: remapReplicaRunId(context.parent_run_id, destinationProjectName) },
+    ...context.trace_id === void 0 ? {} : { trace_id: remapReplicaRunId(context.trace_id, destinationProjectName) },
+    ...context.dotted_order === void 0 ? {} : { dotted_order: remapReplicaDottedOrder(context.dotted_order, destinationProjectName) }
+  };
+}
+function remapReplicaRunId(runId, projectName) {
+  if (!UPLOAD_UUID_PATTERN.test(runId))
+    throw new TypeError("Replica run IDs must be UUIDs");
+  if (UPLOAD_REPLICA_UUID_V7_PATTERN.test(runId)) {
+    return computeRunIdForSecondaryReplica(runId, projectName);
+  }
+  const name = JSON.stringify([UPLOAD_REPLICA_UUID_V5_DOMAIN, projectName, runId.toLowerCase()]);
+  const hash = createHash5("sha1").update(UPLOAD_REPLICA_UUID_V5_NAMESPACE_BYTES).update(name).digest();
+  hash[6] = hash[6] & 15 | 80;
+  hash[8] = hash[8] & 63 | 128;
+  const value = hash.subarray(0, 16).toString("hex");
+  return `${value.slice(0, 8)}-${value.slice(8, 12)}-${value.slice(12, 16)}-${value.slice(16, 20)}-${value.slice(20)}`;
+}
+function remapReplicaDottedOrder(dottedOrder, projectName) {
+  return dottedOrder.split(".").map((segment) => {
+    const id = segment.slice(-UPLOAD_REPLICA_DOTTED_ORDER_ID_LENGTH);
+    return `${segment.slice(0, -UPLOAD_REPLICA_DOTTED_ORDER_ID_LENGTH)}${remapReplicaRunId(id, projectName)}`;
+  }).join(".");
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/upload/replica-updates.js
+function applyReplicaPatchUpdates(payload, destination, privacyMode) {
+  if (privacyMode !== "full" || destination.updates === void 0)
+    return;
+  const mutablePayload = payload;
+  for (const [field4, value] of Object.entries(destination.updates)) {
+    if (field4 === "inputs" || field4 === "end_time" && payload.end_time === void 0)
+      continue;
+    if (field4 === "extra") {
+      mutablePayload.extra = mergeReplicaExtra(mutablePayload.extra, value);
+    } else {
+      mutablePayload[field4] = structuredClone(value);
+    }
+  }
+}
+function mergeReplicaExtra(baseValue, updateValue) {
+  const baseExtra = isPlainRecord(baseValue) ? baseValue : {};
+  const updateExtra = isPlainRecord(updateValue) ? structuredClone(updateValue) : {};
+  const baseMetadata = isPlainRecord(baseExtra["metadata"]) ? baseExtra["metadata"] : {};
+  const updateMetadata = isPlainRecord(updateExtra["metadata"]) ? updateExtra["metadata"] : {};
+  return {
+    ...baseExtra,
+    ...updateExtra,
+    metadata: { ...updateMetadata, ...baseMetadata }
+  };
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/upload/deadline.js
+async function withDeadline(work) {
+  let timer;
+  const expired = new Promise((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error(UPLOAD_DEADLINE_MESSAGE)), UPLOAD_SEND_DEADLINE_MS);
+  });
+  try {
+    return await Promise.race([work, expired]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/upload/sampling.js
 import { createHash as createHash6 } from "node:crypto";
+function samplingRate(environment) {
+  for (const name of UPLOAD_SAMPLING_RATE_VARIABLES) {
+    const value = environment[name]?.trim();
+    if (value === void 0 || value === "")
+      continue;
+    const rate = Number(value);
+    return Number.isFinite(rate) ? rate : void 0;
+  }
+  return void 0;
+}
+function isSampled(item, rate) {
+  if (rate === void 0 || rate >= 1)
+    return true;
+  const traceId = traceIdOf(item.submission.run);
+  const digest = createHash6(UPLOAD_SAMPLING_HASH).update(traceId.toLowerCase()).digest();
+  return digest.readUIntBE(0, UPLOAD_SAMPLING_BUCKET_BYTES) / 2 ** (8 * UPLOAD_SAMPLING_BUCKET_BYTES) < rate;
+}
+function traceIdOf(run) {
+  return run.trace_id ?? UPLOAD_DOTTED_ORDER_ROOT_ID.exec(run.dotted_order ?? "")?.[1] ?? run.id;
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/upload/timestamps.js
+function startTimeFromDottedOrder(dottedOrder) {
+  if (typeof dottedOrder !== "string")
+    return void 0;
+  const own = dottedOrder.slice(dottedOrder.lastIndexOf(".") + 1);
+  const match = UPLOAD_DOTTED_ORDER_SEGMENT.exec(own);
+  if (match === null)
+    return void 0;
+  const [, year, month, day, hour, minute, second, micros] = match;
+  return `${year}-${month}-${day}T${hour}:${minute}:${second}.${micros}Z`;
+}
+function startTimeText(supplied, dottedOrder) {
+  if (typeof supplied === "string")
+    return supplied;
+  if (typeof supplied === "number")
+    return new Date(supplied).toISOString();
+  return startTimeFromDottedOrder(dottedOrder);
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/upload/upload.js
+function createLangSmithUploadWriter(options) {
+  const resolved = resolveUploadDestinations(options);
+  const destinations = resolved.destinations.map(({ id }) => Object.freeze({ id }));
+  const byId = new Map(resolved.destinations.map((destination) => [destination.id, destination]));
+  const clients = createUploadClientCache();
+  const rate = samplingRate(process.env);
+  const routes = Object.freeze(Object.fromEntries(resolved.destinations.map(({ id, projectName, agentId, sourceProjectName }) => [
+    id,
+    Object.freeze({
+      projectName,
+      ...agentId === void 0 ? {} : { agentId },
+      ...sourceProjectName === void 0 ? {} : { sourceProjectName }
+    })
+  ])));
+  async function sendBatch(items, destinationId) {
+    const configured = byId.get(destinationId);
+    if (!configured)
+      throw new TypeError(UPLOAD_UNKNOWN_DESTINATION_MESSAGE);
+    const prepared = items.map(({ submission, route }) => prepareItem(clients, route === void 0 || options.projectLocked ? configured : routedDestination(configured, route), submission));
+    const clientOptions = {
+      apiUrl: configured.apiUrl,
+      ...configured.workspaceId === void 0 ? {} : { workspaceId: configured.workspaceId }
+    };
+    let uploaded = false;
+    for (const [client, group] of segmentByClient(prepared)) {
+      const sampled = group.filter((item) => isSampled(item, rate));
+      try {
+        await withDeadline(client.batchIngestRuns(ingestFor(sampled), clientOptions)).catch(ignoreAlreadyReceived);
+        uploaded ||= sampled.length > 0;
+      } catch (error) {
+        const failure2 = new UploadError(error, configured.login !== void 0);
+        const sent = takeRejectedAccessToken(client);
+        const denied = failure2.status === LOGIN_NO_ACCESS_STATUS;
+        if ((failure2.loginRejected || denied) && configured.login !== void 0)
+          void recordExpiredLogin(configured.login, sent && credentialHash(sent), options.storageRoot, denied);
+        if (configured.apiKey !== void 0 && (failure2.status === LOGIN_EXPIRED_STATUS || denied))
+          void recordRejectedKey({ apiKey: configured.apiKey, apiUrl: configured.apiUrl }, options.storageRoot, denied);
+        throw failure2;
+      }
+    }
+    if (uploaded && configured.login !== void 0) {
+      void clearLoginExpiry(configured.login, options.storageRoot);
+      void clearRejectedKey(options.storageRoot);
+    } else if (uploaded && configured.apiKey !== void 0)
+      void clearRejectedKey(options.storageRoot, {
+        apiKey: configured.apiKey,
+        apiUrl: configured.apiUrl
+      });
+    return prepared.map(({ submission, operation }) => ({
+      destinationId,
+      runId: submission.run.id,
+      operation
+    }));
+  }
+  return Object.freeze({
+    accountFingerprint: resolved.accountFingerprint,
+    destinations: Object.freeze(destinations),
+    routes,
+    batchLimits: UPLOAD_BATCH_LIMITS,
+    sendBatch,
+    async send(submission, destinationId, route) {
+      const [receipt] = await sendBatch([route === void 0 ? { submission } : { submission, route }], destinationId);
+      if (receipt === void 0)
+        throw new Error(UPLOAD_RECEIPT_MISSING_MESSAGE);
+      return receipt;
+    }
+  });
+}
+function routedDestination(destination, route) {
+  const routed = { ...destination, projectName: route.projectName };
+  if (route.agentId === void 0)
+    delete routed.agentId;
+  else
+    routed.agentId = route.agentId;
+  if (route.sourceProjectName === void 0)
+    delete routed.sourceProjectName;
+  else
+    routed.sourceProjectName = route.sourceProjectName;
+  return routed;
+}
+function prepareItem(clients, destination, submission) {
+  validateSubmission(submission);
+  const client = clients.forSubmission(destination, submission);
+  const payload = submission.operation === "post" ? preparePostRunPayload(submission, destination) : preparePatchRunPayload(submission, destination);
+  if (submission.operation === "patch") {
+    applyReplicaPatchUpdates(payload, destination, submission.privacyMode);
+  }
+  applyRuntimeMetadata(payload, submission.privacyMode);
+  redactSdkOmittedFields(payload, destination.anonymizer);
+  return {
+    client,
+    submission,
+    payload,
+    destination,
+    operation: submission.operation === "post" ? "posted" : "patched"
+  };
+}
+function segmentByClient(items) {
+  const segments = [];
+  for (const item of items) {
+    const last = segments.at(-1);
+    if (last !== void 0 && last[0] === item.client)
+      last[1].push(item);
+    else
+      segments.push([item.client, [item]]);
+  }
+  return segments;
+}
+function ingestFor(items) {
+  const runCreates = [];
+  const runUpdates = [];
+  for (const { payload, submission, destination, operation } of items) {
+    if (operation === "posted") {
+      runCreates.push(withTarget(payload, destination));
+    } else {
+      const id = runIdForDestination(submission.run.id, destination);
+      runUpdates.push(withTarget({ ...payload, id }, destination));
+    }
+  }
+  return { runCreates, runUpdates };
+}
+function withTarget(payload, destination) {
+  if (destination.agentId === void 0)
+    return { ...payload, session_name: destination.projectName };
+  const { session_name: _project, ...rest } = payload;
+  const address = fillTemplate(UPLOAD_AGENT_ADDRESS, { agentId: destination.agentId });
+  return { ...rest, address };
+}
+function ignoreAlreadyReceived(error) {
+  if (!isAlreadyReceived(error))
+    throw error;
+}
+function runConfig(context, submission, destination) {
+  const metadata = buildCodingAgentMetadata(submission.metadata);
+  const destinationContext = contextForDestination(context, destination);
+  return {
+    id: destinationContext.id,
+    name: destinationContext.name,
+    run_type: destinationContext.run_type,
+    project_name: destination.projectName,
+    inputs: {},
+    extra: { metadata },
+    client: destination.client,
+    ...destinationContext.start_time === void 0 ? {} : { start_time: destinationContext.start_time },
+    ...destinationContext.parent_run_id === void 0 ? {} : { parent_run_id: destinationContext.parent_run_id },
+    ...destinationContext.trace_id === void 0 ? {} : { trace_id: destinationContext.trace_id },
+    ...destinationContext.dotted_order === void 0 ? {} : { dotted_order: destinationContext.dotted_order }
+  };
+}
+function preparePostRunPayload(submission, destination) {
+  const source = submission.run;
+  const config = runConfig(source, submission, destination);
+  config.inputs = source.inputs;
+  if (source.end_time !== void 0)
+    config.end_time = source.end_time;
+  if (source.outputs !== void 0)
+    config.outputs = source.outputs;
+  if (source.tags !== void 0)
+    config.tags = source.tags;
+  if (source.error !== void 0)
+    config.error = source.error;
+  if (source.serialized !== void 0)
+    config.serialized = source.serialized;
+  if (source.reference_example_id !== void 0) {
+    config.reference_example_id = source.reference_example_id;
+  }
+  const run = createCodingAgentRunTree(config, submission.integration, submission.privacyMode, submission.privacyContext);
+  if (source.events !== void 0)
+    run.events = source.events;
+  const create = JSON.parse(JSON.stringify(run.toJSON()));
+  const startTime = startTimeText(source.start_time, create.dotted_order);
+  if (startTime !== void 0)
+    create.start_time = startTime;
+  return create;
+}
+function preparePatchRunPayload(submission, destination) {
+  const config = runConfig(submission.run, submission, destination);
+  for (const field4 of submission.patch.fields) {
+    if (field4 === "inputs")
+      config.inputs = submission.patch.values.inputs;
+    else if (field4 === "outputs")
+      config.outputs = submission.patch.values.outputs;
+    else if (field4 === "end_time")
+      config.end_time = submission.patch.values.end_time;
+    else if (field4 === "error")
+      config.error = submission.patch.values.error;
+    else if (field4 === "tags")
+      config.tags = submission.patch.values.tags;
+    else if (field4 === "serialized")
+      config.serialized = submission.patch.values.serialized;
+    else if (field4 === "reference_example_id") {
+      config.reference_example_id = submission.patch.values.reference_example_id;
+    }
+  }
+  const run = createCodingAgentRunTree(config, submission.integration, submission.privacyMode, submission.privacyContext);
+  if (submission.patch.fields.includes("events")) {
+    run.events = submission.patch.values.events;
+  }
+  const snapshot = JSON.parse(JSON.stringify(run.toJSON()));
+  const update = {
+    extra: snapshot["extra"],
+    session_name: destination.projectName,
+    trace_id: snapshot["trace_id"],
+    dotted_order: snapshot["dotted_order"],
+    ...snapshot["parent_run_id"] === void 0 ? {} : { parent_run_id: snapshot["parent_run_id"] }
+  };
+  for (const field4 of submission.patch.fields) {
+    const value = snapshot[field4];
+    if (value === void 0)
+      continue;
+    if (field4 === "inputs")
+      update.inputs = value;
+    else if (field4 === "outputs")
+      update.outputs = value;
+    else if (field4 === "end_time")
+      update.end_time = value;
+    else if (field4 === "error")
+      update.error = value;
+    else if (field4 === "tags")
+      update.tags = value;
+    else if (field4 === "serialized")
+      update.serialized = value;
+    else if (field4 === "events")
+      update.events = value;
+    else if (field4 === "reference_example_id") {
+      update.reference_example_id = value;
+    }
+  }
+  return update;
+}
+function validateSubmission(submission) {
+  if (submission === null || typeof submission !== "object") {
+    throw new TypeError("A prepared run submission is required");
+  }
+  if (submission.operation !== "post" && submission.operation !== "patch") {
+    throw new TypeError("Invalid upload operation");
+  }
+  if (submission.metadata === null || typeof submission.metadata !== "object") {
+    throw new TypeError("Run metadata is required");
+  }
+  if (submission.integration !== submission.metadata.integration) {
+    throw new TypeError("Run metadata integration does not match the submission");
+  }
+  if (submission.run === null || typeof submission.run !== "object") {
+    throw new TypeError("Run data is required");
+  }
+  if (Object.hasOwn(submission.run, "child_runs")) {
+    throw new TypeError("Each upload submission must contain a single run");
+  }
+  if (typeof submission.run.id !== "string" || submission.run.id.trim().length === 0) {
+    throw new TypeError("A stable run ID is required");
+  }
+  if (submission.privacyMode !== "full" && submission.privacyMode !== "metadata") {
+    throw new TypeError("Invalid privacy mode");
+  }
+  if (submission.operation === "patch")
+    validatePatch(submission);
+}
+function validatePatch(submission) {
+  if (submission.patch === null || typeof submission.patch !== "object" || !Array.isArray(submission.patch.fields) || submission.patch.values === null || typeof submission.patch.values !== "object") {
+    throw new TypeError("A patch field set and values are required");
+  }
+  if (typeof submission.run.name !== "string" || typeof submission.run.run_type !== "string") {
+    throw new TypeError("Patch run context must preserve its name and type");
+  }
+  const selected = /* @__PURE__ */ new Set();
+  for (const candidate of submission.patch.fields) {
+    if (typeof candidate !== "string" || !UPLOAD_PATCH_FIELDS.has(candidate)) {
+      throw new TypeError("Invalid patch field");
+    }
+    const field4 = candidate;
+    if (selected.has(field4))
+      throw new TypeError("Patch fields must be unique");
+    if (!Object.hasOwn(submission.patch.values, field4) || submission.patch.values[field4] === void 0) {
+      throw new TypeError("Every selected patch field must have a value");
+    }
+    selected.add(field4);
+  }
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/capture-wake-constants.js
+var CAPTURE_WAKE_ERROR_NAME = "CaptureWakeError";
+var CAPTURE_WAKE_FAILURE_MESSAGE = "Trace work was saved but its worker could not start";
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/capture-wake.js
+var CaptureWakeError = class extends Error {
+  captureResult;
+  constructor(captureResult, cause) {
+    super(`${CAPTURE_WAKE_FAILURE_MESSAGE}: ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
+    this.name = CAPTURE_WAKE_ERROR_NAME;
+    this.captureResult = captureResult;
+  }
+};
+async function wakeCapturedWork(captureResult, wake) {
+  try {
+    await wake();
+  } catch (cause) {
+    throw new CaptureWakeError(captureResult, cause);
+  }
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/lifecycle/constants.js
+var ROOT_RUN_EXECUTION_ORDER = 1;
+var DOTTED_ORDER_TIME_PREFIX_LENGTH = 18;
+var DOTTED_ORDER_SEGMENT_PATTERN = /^(\d{8}T\d{12}Z)([^.]+)$/u;
+var DOTTED_ORDER_STRIP_PATTERN = /[-:.]/gu;
+var LIFECYCLE_POST_EVENT_KIND = "run-post";
+var LIFECYCLE_PATCH_EVENT_KIND = "run-patch";
+var LIFECYCLE_SETTLEMENT_EVENT_KIND = "run-settlement-patch";
+var LIFECYCLE_ATTRIBUTION_READY_FIELD = "attributionReady";
+var LIFECYCLE_ENGINE_FOLDERS = [CAPTURE_SESSIONS_DIRECTORY];
+var LIFECYCLE_SETTLEMENT_LOCK_PREFIX = "settlement-";
+var LIFECYCLE_TURN_CLOSURE_STATES = ["open", "provisional", "authoritative"];
+var LIFECYCLE_SWEEP_INTERVAL_MS = 6e4;
+var LIFECYCLE_SWEEP_WARNING = "Could not clean up old trace files:";
 var LIFECYCLE_CHILD_TURN_GRACE_MS = 60 * 60 * 1e3;
+var LIFECYCLE_UPLOAD_ACCOUNT_CHANGED_MESSAGE = "Upload account changed";
+var LIFECYCLE_STORED_RUN_CONTEXT_IS_REQUIRED_MESSAGE = "Stored run context is required";
+var LIFECYCLE_STORED_INTEGRATION_DOES_NOT_MATCH_LIFECYCLE_BRIDGE_MESSAGE = "Stored integration does not match the lifecycle bridge";
+var LIFECYCLE_STORED_RUN_DATA_IS_REQUIRED_MESSAGE = "Stored run data is required";
+var LIFECYCLE_STORED_RUN_ID_DOES_NOT_MATCH_ITS_CAPTURE_MESSAGE = "Stored run ID does not match its capture";
+var LIFECYCLE_STORED_PRIVACY_MODE_IS_INVALID_MESSAGE = "Stored privacy mode is invalid";
+var LIFECYCLE_STORED_CAPTURE_IS_MISSING_THREAD_IDENTITY_MESSAGE = "Stored capture is missing thread identity";
+var LIFECYCLE_RUN_INTEGRATION_MISMATCH_MESSAGE = "Run integration does not match the lifecycle bridge";
+var LIFECYCLE_INVALID_PRIVACY_MODE_MESSAGE = "Invalid privacy mode";
+var LIFECYCLE_INVALID_RUN_OPERATION_MESSAGE = "Invalid run operation";
+var LIFECYCLE_INVALID_CLOSURE_STATE_MESSAGE = "Lifecycle turn evidence has an invalid closure state";
+var LIFECYCLE_RUN_IDENTITY_CHANGED_MESSAGE = "Run identity changed for a persisted capture";
+var LIFECYCLE_PATCH_START_TIME_MESSAGE = "Patch run context must preserve its canonical start time";
+var LIFECYCLE_RUN_TRACE_ORDER_MESSAGE = "Run context must preserve its canonical trace ID and dotted order";
+var LIFECYCLE_INVALID_PATCH_FIELD_MESSAGE = "Invalid patch field";
+var LIFECYCLE_PATCH_FIELDS_UNIQUE_MESSAGE = "Patch fields must be unique";
+var LIFECYCLE_PATCH_FIELD_VALUE_MESSAGE = "Every selected patch field must have a value";
+var LIFECYCLE_INVALID_PATCH_PRIVACY_STATUS_MESSAGE = "Invalid patch privacy status";
+var LIFECYCLE_IDENTITY_FIELD_LABELS = [
+  ["parent_run_id", "Parent run ID"],
+  ["trace_id", "Trace ID"],
+  ["dotted_order", "Dotted order"]
+];
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/settlement/readiness.js
+async function captureReadiness(scopes, destinations, readOutcome) {
+  const pending = /* @__PURE__ */ new Set();
+  const dropped = /* @__PURE__ */ new Set();
+  for (const scope of scopes) {
+    for (const destination of destinations) {
+      const outcome = await readOutcome(scope, destination.id);
+      if (outcome.status === "failed")
+        throw new Error(`Could not read settlement receipt: ${outcome.code}`);
+      if (outcome.status === "settled") {
+        if (outcome.receipt.outcome === "dropped")
+          dropped.add(destination.id);
+      } else {
+        pending.add(destination.id);
+      }
+    }
+  }
+  return pending.size > 0 ? { status: "pending", destinations: [...pending].toSorted() } : dropped.size > 0 ? { status: "dropped", destinations: [...dropped].toSorted() } : { status: "delivered", destinations: [] };
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/lifecycle/closure.js
+function deriveAttributionReadiness(value, integration) {
+  const source = requirePlainRecord(value, "Prepared run submission");
+  const metadata = prepareCodingAgentMetadataProvenance(requireOwnDataField(source, "metadata"), integration, "full");
+  if (metadata.status === "deferred")
+    return false;
+  return attributionMetadataReady(buildCodingAgentMetadata(metadata.value));
+}
+function storedAttributionReadiness(record, integration) {
+  const evidence = requirePlainRecord(record.turnEvidence, "Stored turn evidence");
+  const readiness = ownDataField(evidence, LIFECYCLE_ATTRIBUTION_READY_FIELD);
+  if (readiness.present) {
+    return requireBoolean(readiness.value, `Stored turn evidence ${LIFECYCLE_ATTRIBUTION_READY_FIELD}`);
+  }
+  const payload = requirePlainRecord(record.normalizedPayload, "Stored run payload");
+  if (requireOwnDataField(payload, "privacyMode") !== "full")
+    return false;
+  const metadata = prepareCodingAgentMetadataProvenance(record.metadataProvenance, integration, "full");
+  if (metadata.status === "deferred")
+    return false;
+  return attributionMetadataReady(buildCodingAgentMetadata(metadata.value));
+}
+function indexCaptureSources(sources) {
+  return new Map(sources.map((source) => [scopeKey(scopeOf(source)), source]));
+}
+function attributionMetadataReady(projected) {
+  const repository = projected[GIT_METADATA_KEYS.repository];
+  const identifier = projected[ATTRIBUTION_IDENTIFIER_KEY];
+  return typeof repository === "string" && repository.length > 0 && typeof identifier === "string" && identifier.length > 0;
+}
+async function withholdUnresolvedEndTime(input) {
+  const { record, submission, sourceSnapshot, sourceByScope, integration, destinations, readOutcome } = input;
+  if (record.eventKind !== LIFECYCLE_POST_EVENT_KIND && record.eventKind !== LIFECYCLE_PATCH_EVENT_KIND) {
+    return submission;
+  }
+  const evidence = requirePlainRecord(record.turnEvidence, "Stored turn evidence");
+  const attributionReady = storedAttributionReadiness(record, integration);
+  const closureState = requireOwnDataField(evidence, "closureState");
+  if (typeof closureState !== "string" || !LIFECYCLE_TURN_CLOSURE_STATES.includes(closureState)) {
+    throw new TypeError("Stored turn evidence has an invalid closure state");
+  }
+  const runType = submission.metadata.runType;
+  if (runType !== "tool" && runType !== "root")
+    return submission;
+  const hasCurrentEndTime = submission.operation === "post" ? submission.run.end_time !== void 0 : submission.patch.fields.includes("end_time");
+  const hasEndTime = hasCurrentEndTime || hasPriorEndTime(record, sourceByScope);
+  if (!hasEndTime || attributionReady)
+    return submission;
+  if (runType === "root" && !await hasMissingChildReceipts(record, evidence, sourceSnapshot, destinations, readOutcome)) {
+    return submission;
+  }
+  return removeOutgoingEndTime(submission);
+}
+function hasPriorEndTime(record, sourceByScope) {
+  const pending = [...record.dependencies ?? []];
+  const visited = /* @__PURE__ */ new Set();
+  while (pending.length > 0) {
+    const scope = pending.pop();
+    const key = scopeKey(scope);
+    if (visited.has(key))
+      continue;
+    visited.add(key);
+    const previous = sourceByScope.get(key);
+    if (previous === void 0)
+      continue;
+    if (previous.runId === record.runId && (previous.eventKind === LIFECYCLE_POST_EVENT_KIND || previous.eventKind === LIFECYCLE_PATCH_EVENT_KIND) && recordHasEndTime(previous)) {
+      return true;
+    }
+    pending.push(...previous.dependencies ?? []);
+  }
+  return false;
+}
+function recordHasEndTime(record) {
+  const payload = requirePlainRecord(record.normalizedPayload, "Stored run payload");
+  if (payload["operation"] === "post") {
+    const run = requirePlainRecord(requireOwnDataField(payload, "run"), "Stored run snapshot");
+    const endTime2 = ownDataField(run, "end_time");
+    return endTime2.present && endTime2.value !== void 0;
+  }
+  if (payload["operation"] !== "patch")
+    return false;
+  const patch = requirePlainRecord(requireOwnDataField(payload, "patch"), "Stored run patch");
+  const fields = requireStringArray(requireOwnDataField(patch, "fields"), "Patch fields");
+  if (!fields.includes("end_time"))
+    return false;
+  const values = requirePlainRecord(requireOwnDataField(patch, "values"), "Patch values");
+  const endTime = ownDataField(values, "end_time");
+  return endTime.present && endTime.value !== void 0;
+}
+async function hasMissingChildReceipts(record, evidence, sourceSnapshot, destinations, readOutcome) {
+  const childRunIds = requireStringArray(requireOwnDataField(evidence, "childRunIds"), "Child run IDs").map((runId) => requireNonBlankString(runId, "Child run ID"));
+  const children = childRunIds.filter((runId) => runId !== record.runId);
+  if (children.length === 0)
+    return false;
+  for (const childRunId of children) {
+    const childCaptures = sourceSnapshot.filter((source) => source.runId === childRunId && source.destinationFingerprint === record.destinationFingerprint && source.eventKind === LIFECYCLE_POST_EVENT_KIND);
+    if (childCaptures.length === 0)
+      return true;
+    for (const child of childCaptures) {
+      const scope = scopeOf(child);
+      for (const destination of destinations) {
+        const outcome = await readOutcome(scope, destination.id);
+        if (outcome.status === "failed")
+          throw new Error(`Could not read child delivery receipt: ${outcome.code}`);
+        if (outcome.status !== "settled" || outcome.receipt.outcome !== "delivered")
+          return true;
+      }
+    }
+  }
+  return false;
+}
+function removeOutgoingEndTime(submission) {
+  if (submission.operation === "patch")
+    return void 0;
+  const privacyContext = submission.privacyMode !== "metadata" ? void 0 : {
+    status: submission.run.error !== void 0 || submission.privacyContext?.status === "error" ? "error" : "running"
+  };
+  const run = { ...submission.run };
+  delete run.end_time;
+  return {
+    ...submission,
+    run,
+    ...privacyContext === void 0 ? {} : { privacyContext }
+  };
+}
+function isHeldUpdate(record, captures, integration) {
+  if (record.eventKind !== LIFECYCLE_PATCH_EVENT_KIND)
+    return false;
+  if (field2(record.metadataProvenance, "runType") !== "tool")
+    return false;
+  const fields = field2(field2(record.normalizedPayload, "patch"), "fields");
+  if (!Array.isArray(fields) || !fields.includes("end_time"))
+    return false;
+  if (storedAttributionReadiness(record, integration))
+    return false;
+  return !captures.some((capture) => capture.record.eventKind === LIFECYCLE_SETTLEMENT_EVENT_KIND && capture.record.runId === record.runId);
+}
+function field2(value, key) {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? value[key] : void 0;
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/lifecycle/identity.js
+function createRunIdentity(input) {
+  const id = requireNonBlankString(input.id, "Run ID");
+  const start_time = requireTimestamp(input.start_time);
+  const segment = dottedOrderSegment(start_time, id);
+  if (input.parent === void 0) {
+    return { id, start_time, trace_id: id, dotted_order: segment };
+  }
+  const parent = canonicalParent(input.parent);
+  return {
+    id,
+    start_time,
+    parent_run_id: parent.id,
+    trace_id: parent.trace_id,
+    dotted_order: `${parent.dotted_order}.${segment}`
+  };
+}
+function canonicalParent(parent) {
+  const id = requireNonBlankString(parent.id, "Parent run ID");
+  const trace_id = requireNonBlankString(parent.trace_id, "Parent trace ID");
+  const dotted_order = requireNonBlankString(parent.dotted_order, "Parent dotted order");
+  const parent_run_id = parent.parent_run_id === void 0 ? void 0 : requireNonBlankString(parent.parent_run_id, "Parent run's parent ID");
+  const segments = dotted_order.split(".").map(parseDottedOrderSegment);
+  const runIds = segments.map((segment) => segment.runId);
+  const lastSegment = segments.at(-1);
+  const start_time = parent.start_time === void 0 ? void 0 : requireTimestamp(parent.start_time);
+  if (lastSegment?.runId !== id || runIds[0] !== trace_id || parent_run_id !== void 0 && (runIds.length < 2 || runIds.at(-2) !== parent_run_id) || start_time !== void 0 && lastSegment.timestamp.slice(0, DOTTED_ORDER_TIME_PREFIX_LENGTH) !== dottedOrderTimePrefix(start_time)) {
+    throw new TypeError("Parent run identity is not canonical");
+  }
+  return {
+    id,
+    ...parent_run_id === void 0 ? {} : { parent_run_id },
+    trace_id,
+    dotted_order,
+    ...start_time === void 0 ? {} : { start_time }
+  };
+}
+function parseDottedOrderSegment(segment) {
+  const match = DOTTED_ORDER_SEGMENT_PATTERN.exec(segment);
+  if (match === null || !isValidDottedOrderTime(match[1])) {
+    throw new TypeError("Parent run identity is not canonical");
+  }
+  return { timestamp: match[1], runId: match[2] };
+}
+function isValidDottedOrderTime(value) {
+  const time = value.slice(0, DOTTED_ORDER_TIME_PREFIX_LENGTH);
+  const iso = `${time.slice(0, 4)}-${time.slice(4, 6)}-${time.slice(6, 8)}T${time.slice(9, 11)}:${time.slice(11, 13)}:${time.slice(13, 15)}.${time.slice(15, 18)}Z`;
+  const parsed = new Date(iso);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString() === iso;
+}
+function dottedOrderTimePrefix(startTime) {
+  return new Date(startTime).toISOString().slice(0, -1).replace(DOTTED_ORDER_STRIP_PATTERN, "");
+}
+function dottedOrderSegment(startTime, runId) {
+  const epoch = new Date(startTime).getTime();
+  const serialized = new Date(epoch).toISOString().slice(0, -1);
+  const precisionTime = `${serialized}${String(ROOT_RUN_EXECUTION_ORDER).padStart(3, "0")}Z`;
+  return `${precisionTime.replace(DOTTED_ORDER_STRIP_PATTERN, "")}${runId}`;
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/lifecycle/projection.js
+function projectPostSubmission(source, common, priorIdentity) {
+  const { integration, privacyMode, redaction } = common;
+  const run = canonicalIdentity(normalizedRunSnapshot(requireOwnDataField(source, "run")), priorIdentity);
+  const suppliedPrivacyContext = ownDataField(source, "privacyContext");
+  const status = run.error !== void 0 ? "error" : suppliedPrivacyContext.present ? privacyStatus(suppliedPrivacyContext.value).status : statusForPost(run);
+  const metadata = prepareCodingAgentMetadataProvenance(requireOwnDataField(source, "metadata"), integration, privacyMode, status);
+  if (metadata.status === "deferred")
+    return metadata;
+  const projected = {
+    payload: {
+      operation: "post",
+      integration,
+      privacyMode,
+      ...redaction,
+      ...privacyMode === "metadata" ? { privacyContext: { status } } : {},
+      run: privacyMode === "metadata" ? projectPost(run, metadata.value, status) : run
+    },
+    metadata: metadata.value,
+    privacyStatus: status
+  };
+  return { status: "ready", value: projected };
+}
+function projectPatchSubmission(source, common, priorIdentity) {
+  const { integration, privacyMode, redaction } = common;
+  const run = canonicalIdentity(normalizedRunContext(requireOwnDataField(source, "run")), priorIdentity, true);
+  const patch = normalizedPatch(requireOwnDataField(source, "patch"));
+  const privacyContext = privacyStatus(requireOwnDataField(source, "privacyContext"));
+  const metadata = prepareCodingAgentMetadataProvenance(requireOwnDataField(source, "metadata"), integration, privacyMode, privacyContext.status);
+  if (metadata.status === "deferred")
+    return metadata;
+  const projected = {
+    payload: {
+      operation: "patch",
+      integration,
+      privacyMode,
+      ...redaction,
+      run,
+      privacyContext,
+      patch: privacyMode === "metadata" ? projectPatch(run, patch, integration, metadata.value, privacyContext) : patch
+    },
+    metadata: metadata.value,
+    privacyStatus: privacyContext.status
+  };
+  return { status: "ready", value: projected };
+}
+function projectSubmission(value, integration, priorIdentity) {
+  const source = requirePlainRecord(value, "Prepared run submission");
+  if (requireOwnDataField(source, "integration") !== integration) {
+    throw new TypeError(LIFECYCLE_RUN_INTEGRATION_MISMATCH_MESSAGE);
+  }
+  const privacyMode = requireOwnDataField(source, "privacyMode");
+  if (privacyMode !== "full" && privacyMode !== "metadata")
+    throw new TypeError(LIFECYCLE_INVALID_PRIVACY_MODE_MESSAGE);
+  const redactedField = ownDataField(source, "redactedFields");
+  const redactedFields = normalizedRedactedFields(redactedField.present ? redactedField.value : void 0);
+  const redaction = privacyMode === "full" && redactedFields.length > 0 ? { redactedFields } : {};
+  const common = { integration, privacyMode, redaction };
+  const operation = requireOwnDataField(source, "operation");
+  if (operation === "post")
+    return projectPostSubmission(source, common, priorIdentity);
+  if (operation === "patch")
+    return projectPatchSubmission(source, common, priorIdentity);
+  throw new TypeError(LIFECYCLE_INVALID_RUN_OPERATION_MESSAGE);
+}
+function projectTurnEvidence(value, mode, attributionReady) {
+  const source = requirePlainRecord(value, "Lifecycle turn evidence");
+  const childRunIds = requireStringArray(requireOwnDataField(source, "childRunIds"), "Child run IDs").map((runId) => requireNonBlankString(runId, "Child run ID"));
+  const closureState = requireOwnDataField(source, "closureState");
+  if (typeof closureState !== "string" || !LIFECYCLE_TURN_CLOSURE_STATES.includes(closureState)) {
+    throw new TypeError(LIFECYCLE_INVALID_CLOSURE_STATE_MESSAGE);
+  }
+  const structural2 = {
+    childRunIds,
+    closureState
+  };
+  const persisted = { ...structural2, [LIFECYCLE_ATTRIBUTION_READY_FIELD]: attributionReady };
+  const rootRunId = ownDataField(source, "rootRunId");
+  if (rootRunId.present && rootRunId.value !== void 0) {
+    persisted.rootRunId = requireNonBlankString(rootRunId.value, "Root run ID");
+  }
+  return canonicalJsonValue(mode === "metadata" ? persisted : { ...source, ...persisted });
+}
+function projectPost(run, metadata, status) {
+  const tree = createCodingAgentRunTree({
+    id: run.id,
+    name: run.name,
+    run_type: run.run_type,
+    ...run.start_time === void 0 ? {} : { start_time: run.start_time },
+    inputs: run.inputs,
+    extra: { metadata: buildCodingAgentMetadata(metadata) },
+    ...run.end_time === void 0 ? {} : { end_time: run.end_time },
+    ...run.outputs === void 0 ? {} : { outputs: run.outputs },
+    ...run.parent_run_id === void 0 ? {} : { parent_run_id: run.parent_run_id },
+    ...run.trace_id === void 0 ? {} : { trace_id: run.trace_id },
+    ...run.dotted_order === void 0 ? {} : { dotted_order: run.dotted_order },
+    ...run.error === void 0 ? {} : { error: run.error },
+    ...run.tags === void 0 ? {} : { tags: run.tags },
+    ...run.serialized === void 0 ? {} : { serialized: run.serialized },
+    ...run.reference_example_id === void 0 ? {} : { reference_example_id: run.reference_example_id }
+  }, metadata.integration, "metadata", { status });
+  if (run.events !== void 0)
+    tree.events = run.events;
+  const projected = tree.toJSON();
+  return {
+    id: run.id,
+    name: run.name,
+    run_type: run.run_type,
+    start_time: requireTimestamp(run.start_time),
+    inputs: canonicalJsonObject(projected["inputs"], "Projected run inputs"),
+    outputs: canonicalJsonObject(projected["outputs"], "Projected run outputs"),
+    ...run.end_time === void 0 ? {} : { end_time: run.end_time },
+    ...run.parent_run_id === void 0 ? {} : { parent_run_id: run.parent_run_id },
+    ...run.trace_id === void 0 ? {} : { trace_id: run.trace_id },
+    ...run.dotted_order === void 0 ? {} : { dotted_order: run.dotted_order },
+    ...Array.isArray(projected["tags"]) ? { tags: requireStringArray(projected["tags"], "Projected run tags") } : {}
+  };
+}
+function projectPatch(context, patch, integration, metadata, privacyContext) {
+  const tree = createCodingAgentRunTree({
+    id: context.id,
+    name: context.name,
+    run_type: context.run_type,
+    ...context.start_time === void 0 ? {} : { start_time: context.start_time },
+    inputs: patch.values.inputs ?? {},
+    outputs: patch.values.outputs ?? {},
+    extra: { metadata: buildCodingAgentMetadata(metadata) },
+    ...context.parent_run_id === void 0 ? {} : { parent_run_id: context.parent_run_id },
+    ...context.trace_id === void 0 ? {} : { trace_id: context.trace_id },
+    ...context.dotted_order === void 0 ? {} : { dotted_order: context.dotted_order },
+    ...patch.values.end_time === void 0 ? {} : { end_time: patch.values.end_time },
+    ...patch.values.error === void 0 ? {} : { error: patch.values.error },
+    ...patch.values.tags === void 0 ? {} : { tags: patch.values.tags },
+    ...patch.values.serialized === void 0 ? {} : { serialized: patch.values.serialized },
+    ...patch.values.reference_example_id === void 0 ? {} : { reference_example_id: patch.values.reference_example_id }
+  }, integration, "metadata", privacyContext);
+  if (patch.values.events !== void 0)
+    tree.events = patch.values.events;
+  const projected = tree.toJSON();
+  const fields = survivingCodingAgentPatchFields(projected, patch.fields);
+  const values = {};
+  for (const field4 of fields) {
+    const value = ownDataField(projected, field4);
+    if (!value.present)
+      continue;
+    values[field4] = field4 === "inputs" || field4 === "outputs" ? canonicalJsonObject(value.value, `Projected patch ${field4}`) : field4 === "tags" ? requireStringArray(value.value, `Projected patch ${field4}`) : field4 === "events" ? canonicalJsonArray(value.value, `Projected patch ${field4}`) : field4 === "error" || field4 === "reference_example_id" ? requireString(value.value, `Projected patch ${field4}`) : field4 === "end_time" ? requireTimestamp(value.value) : canonicalJsonObject(value.value, `Projected patch ${field4}`);
+  }
+  return { fields: fields.filter((field4) => Object.hasOwn(values, field4)), values };
+}
+function normalizedRunSnapshot(value) {
+  const source = requirePlainRecord(value, "Normalized run snapshot");
+  const run = {
+    id: requiredText(source, "id", "Run ID"),
+    name: requiredText(source, "name", "Run name"),
+    run_type: requiredText(source, "run_type", "Run type"),
+    inputs: canonicalJsonObject(requireOwnDataField(source, "inputs"), "Run inputs")
+  };
+  copyRunContext(source, run);
+  const endTime = ownDataField(source, "end_time");
+  if (endTime.present && endTime.value !== void 0)
+    run.end_time = requireTimestamp(endTime.value);
+  const outputs = ownDataField(source, "outputs");
+  if (outputs.present && outputs.value !== void 0)
+    run.outputs = canonicalJsonObject(outputs.value, "Run outputs");
+  const tags = ownDataField(source, "tags");
+  if (tags.present && tags.value !== void 0)
+    run.tags = requireStringArray(tags.value, "Run tags");
+  const error = ownDataField(source, "error");
+  if (error.present && error.value !== void 0)
+    run.error = requireString(error.value, "Run error");
+  const serialized = ownDataField(source, "serialized");
+  if (serialized.present && serialized.value !== void 0)
+    run.serialized = canonicalJsonObject(serialized.value, "Serialized run data");
+  const events = ownDataField(source, "events");
+  if (events.present && events.value !== void 0)
+    run.events = canonicalJsonArray(events.value, "Run events");
+  const example = ownDataField(source, "reference_example_id");
+  if (example.present && example.value !== void 0) {
+    run.reference_example_id = requireNonBlankString(example.value, "Reference example ID");
+  }
+  return run;
+}
+function normalizedRunContext(value) {
+  const source = requirePlainRecord(value, "Normalized run context");
+  const run = {
+    id: requiredText(source, "id", "Run ID"),
+    name: requiredText(source, "name", "Run name"),
+    run_type: requiredText(source, "run_type", "Run type")
+  };
+  copyRunContext(source, run);
+  return run;
+}
+function copyRunContext(source, run) {
+  const start = ownDataField(source, "start_time");
+  if (start.present && start.value !== void 0)
+    run.start_time = requireTimestamp(start.value);
+  for (const [key, name] of LIFECYCLE_IDENTITY_FIELD_LABELS) {
+    const field4 = ownDataField(source, key);
+    if (field4.present && field4.value !== void 0)
+      run[key] = requireNonBlankString(field4.value, name);
+  }
+}
+function canonicalIdentity(run, prior, requireStableIdentity = false) {
+  const reusable = prior?.id === run.id && prior.parent_run_id === run.parent_run_id ? prior : void 0;
+  if (reusable !== void 0 && (run.start_time !== void 0 && run.start_time !== reusable.start_time || run.trace_id !== void 0 && run.trace_id !== reusable.trace_id || run.dotted_order !== void 0 && run.dotted_order !== reusable.dotted_order)) {
+    throw new TypeError(LIFECYCLE_RUN_IDENTITY_CHANGED_MESSAGE);
+  }
+  const knownStartTime = run.start_time ?? reusable?.start_time;
+  if (knownStartTime === void 0 && requireStableIdentity) {
+    throw new TypeError(LIFECYCLE_PATCH_START_TIME_MESSAGE);
+  }
+  const startTime = knownStartTime ?? Date.now();
+  const result = { ...run, start_time: startTime };
+  const canGenerateRootIdentity = !requireStableIdentity && result.parent_run_id === void 0;
+  const generatedOrder = canGenerateRootIdentity && result.dotted_order === void 0 && reusable?.dotted_order === void 0 ? createRunIdentity({ id: result.id, start_time: startTime }).dotted_order : void 0;
+  const traceId = result.trace_id ?? reusable?.trace_id ?? (canGenerateRootIdentity ? result.id : void 0);
+  const order = result.dotted_order ?? reusable?.dotted_order ?? generatedOrder;
+  if (traceId === void 0 || order === void 0) {
+    throw new TypeError(LIFECYCLE_RUN_TRACE_ORDER_MESSAGE);
+  }
+  result.trace_id = traceId;
+  result.dotted_order = order;
+  return result;
+}
+function normalizedPatch(value) {
+  const source = requirePlainRecord(value, "Normalized run patch");
+  const candidates = canonicalJsonArray(requireOwnDataField(source, "fields"), "Patch field mask");
+  const sourceValues = requirePlainRecord(requireOwnDataField(source, "values"), "Patch values");
+  const seen = /* @__PURE__ */ new Set();
+  const fields = [];
+  const values = {};
+  for (const candidate of candidates) {
+    if (typeof candidate !== "string" || !UPLOAD_PATCH_FIELDS.has(candidate)) {
+      throw new TypeError(LIFECYCLE_INVALID_PATCH_FIELD_MESSAGE);
+    }
+    const field4 = candidate;
+    if (seen.has(field4))
+      throw new TypeError(LIFECYCLE_PATCH_FIELDS_UNIQUE_MESSAGE);
+    const selected = ownDataField(sourceValues, field4);
+    if (!selected.present || selected.value === void 0) {
+      throw new TypeError(LIFECYCLE_PATCH_FIELD_VALUE_MESSAGE);
+    }
+    seen.add(field4);
+    fields.push(field4);
+    values[field4] = field4 === "inputs" || field4 === "outputs" ? canonicalJsonObject(selected.value, `Patch ${field4}`) : field4 === "end_time" ? requireTimestamp(selected.value) : field4 === "error" ? requireString(selected.value, "Patch error") : field4 === "reference_example_id" ? requireNonBlankString(selected.value, "Patch reference example ID") : field4 === "tags" ? requireStringArray(selected.value, "Patch tags") : field4 === "events" ? canonicalJsonArray(selected.value, "Patch events") : canonicalJsonObject(selected.value, `Patch ${field4}`);
+  }
+  return { fields, values };
+}
+function privacyStatus(value) {
+  const source = requirePlainRecord(value, "Patch privacy context");
+  const status = requireOwnDataField(source, "status");
+  if (status !== "running" && status !== "completed" && status !== "error") {
+    throw new TypeError(LIFECYCLE_INVALID_PATCH_PRIVACY_STATUS_MESSAGE);
+  }
+  return { status };
+}
+function statusForPost(run) {
+  if (run.error !== void 0)
+    return "error";
+  if (run.end_time !== void 0)
+    return "completed";
+  return "running";
+}
+function requiredText(source, key, name) {
+  return requireNonBlankString(requireOwnDataField(source, key), name);
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/settlement/projection.js
+function projectCapture(record, integration) {
+  const rawPayload = canonicalJsonObject(record.normalizedPayload, "Stored run payload");
+  const submission = projectSubmission({ ...rawPayload, metadata: record.metadataProvenance }, integration);
+  if (submission.status === "deferred")
+    return void 0;
+  const expectedKind = submission.value.payload.operation === "post" ? LIFECYCLE_POST_EVENT_KIND : LIFECYCLE_PATCH_EVENT_KIND;
+  if (record.eventKind !== expectedKind)
+    throw new TypeError("Capture event kind does not match its operation");
+  const evidence = parseEvidence(record.turnEvidence, storedAttributionReadiness(record, integration));
+  return {
+    record,
+    payload: submission.value.payload,
+    metadata: submission.value.metadata,
+    open: captureIsOpen(submission.value.payload),
+    attributionReady: evidence.attributionReady
+  };
+}
+function captureIsOpen(payload) {
+  if (payload.operation === "post")
+    return payload.run.end_time === void 0 && payload.run.error === void 0;
+  if (payload.privacyContext.status === "running")
+    return true;
+  return false;
+}
+function patchPayload(source, metadata, integration, endTime, causalRunError, runEvents) {
+  const context = source.payload.run;
+  const submission = {
+    operation: "patch",
+    integration,
+    privacyMode: source.payload.privacyMode,
+    ...source.payload.redactedFields === void 0 ? {} : { redactedFields: source.payload.redactedFields },
+    metadata,
+    run: {
+      id: context.id,
+      name: context.name,
+      run_type: context.run_type,
+      ...context.start_time === void 0 ? {} : { start_time: context.start_time },
+      ...context.parent_run_id === void 0 ? {} : { parent_run_id: context.parent_run_id },
+      ...context.trace_id === void 0 ? {} : { trace_id: context.trace_id },
+      ...context.dotted_order === void 0 ? {} : { dotted_order: context.dotted_order }
+    },
+    privacyContext: source.payload.operation === "patch" ? {
+      ...source.payload.privacyContext,
+      ...causalRunError ? { status: "error" } : endTime !== void 0 && source.payload.privacyContext.status !== "error" ? { status: "completed" } : {}
+    } : {
+      status: causalRunError || source.payload.run.error !== void 0 || source.payload.privacyContext?.status === "error" ? "error" : endTime !== void 0 || source.payload.run.end_time !== void 0 ? "completed" : source.payload.privacyContext?.status ?? "running"
+    },
+    patch: carriedPatch(runEvents, endTime)
+  };
+  const projected = projectSubmission(submission, integration);
+  if (projected.status === "deferred")
+    throw new Error("Settlement patch lost thread identity");
+  return projected.value;
+}
+function carriedPatch(runEvents, endTime) {
+  const carried = runEvents.flatMap(({ payload }) => payload.operation === "patch" ? [payload.patch] : []);
+  const fields = [...new Set(carried.flatMap((patch) => patch.fields))].filter((field4) => field4 !== "end_time");
+  const values = Object.assign({}, ...carried.map((patch) => patch.values));
+  delete values.end_time;
+  return endTime === void 0 ? { fields, values } : { fields: [...fields, "end_time"], values: { ...values, end_time: endTime } };
+}
+function addAttribution(metadata, attribution) {
+  const layer = CODING_AGENT_INTEGRATION_POLICIES[metadata.integration].fullModePrecedence === "custom-wins" ? "base" : "runSpecific";
+  const previous = metadata[layer] ?? {};
+  return { ...metadata, [layer]: { ...previous, ...attribution } };
+}
+function parseEvidence(value, attributionReady) {
+  const source = requirePlainRecord(value, "Stored turn evidence");
+  const childRunIds = requireStringArray(requireOwnDataField(source, "childRunIds"), "Child run IDs").map((runId) => requireNonBlankString(runId, "Child run ID"));
+  const closureState = requireOwnDataField(source, "closureState");
+  if (typeof closureState !== "string" || !LIFECYCLE_TURN_CLOSURE_STATES.includes(closureState)) {
+    throw new TypeError("Stored turn evidence has an invalid closure state");
+  }
+  const result = {
+    childRunIds,
+    closureState,
+    attributionReady
+  };
+  const rootRunId = ownDataField(source, "rootRunId");
+  if (rootRunId.present && rootRunId.value !== void 0)
+    result.rootRunId = requireNonBlankString(rootRunId.value, "Root run ID");
+  return result;
+}
+function closureRank(state) {
+  return state === "authoritative" ? 2 : state === "provisional" ? 1 : 0;
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/settlement/constants.js
 var REPOSITORY_NAME_KEY = GIT_METADATA_KEYS.repository;
+var SETTLEMENT_EVENT_ID_PREFIX = "turn-settlement-";
+var SETTLEMENT_DROPPED_RUN_WARNING = "Trace work for run {runId} was dropped, so it is left out; the rest of its turn is still being finished.";
+var SETTLEMENT_ATTRIBUTION_LOST_MESSAGE = "Settlement metadata could not preserve attribution";
 var SETTLEMENT_QUIET_TURN_MS = 2 * 60 * 60 * 1e3;
+var SETTLEMENT_NEVER_ENDED_WARNING = "Turn {turnId} never ended, so it was finished with the work saved for it; its root run may stay open.";
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/settlement/recorded-run.js
+function recordRun(events) {
+  const latest = events.at(-1);
+  const run = latest.payload.run;
+  return {
+    run_id: latest.record.runId,
+    ...run.parent_run_id === void 0 ? {} : { parent_run_id: run.parent_run_id },
+    trace_id: requireNonBlankString(run.trace_id, "Trace ID"),
+    dotted_order: requireNonBlankString(run.dotted_order, "Dotted order"),
+    name: requireNonBlankString(run.name, "Run name"),
+    run_type: requireNonBlankString(run.run_type, "Run type"),
+    tracing: latest.payload.privacyMode,
+    open: latest.open,
+    metadata: buildCodingAgentMetadata(mergeMetadataOptions(events))
+  };
+}
+function mergeMetadataOptions(captures) {
+  const first = captures[0];
+  if (first === void 0)
+    throw new Error("Run metadata is required for settlement");
+  let merged = first.metadata;
+  for (const { metadata } of captures.slice(1)) {
+    const base = mergeMetadataObject(merged.base, metadata.base);
+    const runSpecific = mergeMetadataObject(merged.runSpecific, metadata.runSpecific);
+    const providerMetadata = mergeMetadataObject(merged.providerMetadata, metadata.providerMetadata);
+    const usageMetadata = mergeMetadataObject(merged.usageMetadata, metadata.usageMetadata);
+    merged = {
+      ...merged,
+      ...metadata,
+      ...base === void 0 ? {} : { base },
+      ...runSpecific === void 0 ? {} : { runSpecific },
+      ...providerMetadata === void 0 ? {} : { providerMetadata },
+      ...usageMetadata === void 0 ? {} : { usageMetadata }
+    };
+  }
+  return merged;
+}
+function mergeMetadataObject(previous, current) {
+  if (previous === void 0 && current === void 0)
+    return void 0;
+  return { ...previous, ...current };
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/settlement/revision.js
 import { createHash as createHash7 } from "node:crypto";
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/settlement/source-order.js
+function uniqueScopes(scopes) {
+  const unique = /* @__PURE__ */ new Map();
+  for (const scope of scopes)
+    unique.set(JSON.stringify(scope), scope);
+  return [...unique.values()].toSorted(compareScopes);
+}
+function compareScopes(left, right) {
+  return compareText(JSON.stringify(left), JSON.stringify(right));
+}
+function orderSourceCaptures(records) {
+  const byScope = new Map(records.map((record) => [scopeKey(scopeOf(record)), record]));
+  const dependents = new Map(records.map((record) => [scopeKey(scopeOf(record)), []]));
+  const dependencyCounts = new Map(records.map((record) => [scopeKey(scopeOf(record)), 0]));
+  for (const record of records) {
+    const recordKey = scopeKey(scopeOf(record));
+    for (const dependency of record.dependencies ?? []) {
+      const prerequisite = byScope.get(scopeKey(dependency));
+      if (prerequisite === void 0)
+        continue;
+      dependents.get(scopeKey(scopeOf(prerequisite))).push(record);
+      dependencyCounts.set(recordKey, dependencyCounts.get(recordKey) + 1);
+    }
+  }
+  const ready = [];
+  for (const record of records) {
+    if (dependencyCounts.get(scopeKey(scopeOf(record))) === 0)
+      pushOrderedCapture(ready, record);
+  }
+  const ordered = [];
+  while (ready.length > 0) {
+    const record = popOrderedCapture(ready);
+    ordered.push(record);
+    for (const dependent of dependents.get(scopeKey(scopeOf(record))) ?? []) {
+      const key = scopeKey(scopeOf(dependent));
+      const count = dependencyCounts.get(key) - 1;
+      dependencyCounts.set(key, count);
+      if (count === 0)
+        pushOrderedCapture(ready, dependent);
+    }
+  }
+  if (ordered.length !== records.length)
+    throw new TypeError("Source capture dependencies contain a cycle");
+  return ordered;
+}
+function compareSourceCaptures(left, right) {
+  return compareCaptureOrder(left, right) || compareScopes(scopeOf(left), scopeOf(right));
+}
+function pushOrderedCapture(heap, record) {
+  let index = heap.length;
+  heap.push(record);
+  while (index > 0) {
+    const parentIndex = Math.floor((index - 1) / 2);
+    const parent = heap[parentIndex];
+    if (compareSourceCaptures(parent, record) <= 0)
+      break;
+    heap[index] = parent;
+    index = parentIndex;
+  }
+  heap[index] = record;
+}
+function popOrderedCapture(heap) {
+  const first = heap[0];
+  if (first === void 0)
+    return void 0;
+  const last = heap.pop();
+  if (heap.length === 0)
+    return first;
+  let index = 0;
+  while (index * 2 + 1 < heap.length) {
+    const leftIndex = index * 2 + 1;
+    const rightIndex = leftIndex + 1;
+    const childIndex = rightIndex < heap.length && compareSourceCaptures(heap[rightIndex], heap[leftIndex]) < 0 ? rightIndex : leftIndex;
+    const child = heap[childIndex];
+    if (compareSourceCaptures(last, child) <= 0)
+      break;
+    heap[index] = child;
+    index = childIndex;
+  }
+  heap[index] = last;
+  return first;
+}
+function groupByTurn(records) {
+  const turns = /* @__PURE__ */ new Map();
+  for (const record of records) {
+    const captures = turns.get(record.turnId) ?? [];
+    captures.push(record);
+    turns.set(record.turnId, captures);
+  }
+  return turns;
+}
+function report(turnId, status, reason, runIds = [], destinations = []) {
+  return {
+    turnId,
+    status,
+    reason,
+    ...runIds.length === 0 ? {} : { runIds },
+    ...destinations.length === 0 ? {} : { destinations },
+    patches: 0
+  };
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/settlement/revision.js
+function settlementEventId(turnId, runId, dependencies, rootRunId, childRunIds, attribution) {
+  const revision = createHash7("sha256").update(JSON.stringify({
+    turnId,
+    runId,
+    rootRunId,
+    childRunIds: [...childRunIds].toSorted(),
+    dependencies: dependencies.toSorted(compareScopes),
+    attribution
+  })).digest("hex");
+  return `${SETTLEMENT_EVENT_ID_PREFIX}${revision}`;
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/settlement/run-state.js
+function hasCausalRunError(events) {
+  let hasError = false;
+  for (const { payload } of events) {
+    if (payload.operation === "post") {
+      hasError = payload.run.error !== void 0 || payload.privacyContext?.status === "error";
+    } else if (payload.patch.fields.includes("error")) {
+      hasError = payload.patch.values.error !== void 0;
+    } else if (payload.privacyContext.status === "error") {
+      hasError = true;
+    }
+  }
+  return hasError;
+}
+function capturedEndTime(event) {
+  if (event.payload.operation === "post")
+    return event.payload.run.end_time;
+  if (!event.payload.patch.fields.includes("end_time"))
+    return void 0;
+  const value = event.payload.patch.values.end_time;
+  return value === void 0 ? void 0 : requireTimestamp(value);
+}
+function retainedEndTime(events) {
+  let endTime;
+  for (const event of events) {
+    const captured = capturedEndTime(event);
+    if (captured !== void 0)
+      endTime = captured;
+  }
+  return endTime;
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/settlement/settlement.js
+function attributionOf(metadata) {
+  const carried = {};
+  const named = withBothGitMetadataNames(metadata ?? {});
+  for (const key of REPOSITORY_METADATA_KEYS) {
+    const value = named[key];
+    if (typeof value === "string" && value.length > 0)
+      carried[key] = value;
+  }
+  return carried;
+}
+var namesARepository = (carried) => carried[REPOSITORY_NAME_KEY] !== void 0;
+function turnAttribution(record) {
+  const root = attributionOf(record.root?.metadata);
+  const inToolCallOrder = [...record.children].sort((left, right) => left.dotted_order < right.dotted_order ? -1 : 1).map((child) => attributionOf(child.metadata));
+  const source = namesARepository(root) ? root : inToolCallOrder.find((carried) => namesARepository(carried));
+  const knowsWhoWorkedInSource = (carried) => carried[ATTRIBUTION_IDENTIFIER_KEY] !== void 0 && carried[REPOSITORY_NAME_KEY] === source?.[REPOSITORY_NAME_KEY];
+  const author = root[ATTRIBUTION_IDENTIFIER_KEY] ?? source?.[ATTRIBUTION_IDENTIFIER_KEY] ?? inToolCallOrder.find(knowsWhoWorkedInSource)?.[ATTRIBUTION_IDENTIFIER_KEY];
+  const filled = { ...source };
+  if (author !== void 0)
+    filled[ATTRIBUTION_IDENTIFIER_KEY] = author;
+  return Object.keys(filled).length > 0 ? filled : void 0;
+}
+function metadataAfterFill(run, filled) {
+  const carried = attributionOf(run.metadata);
+  const workedOutItsOwn = namesARepository(carried) && carried[REPOSITORY_NAME_KEY] !== filled[REPOSITORY_NAME_KEY];
+  if (workedOutItsOwn)
+    return void 0;
+  const missing = Object.entries(filled).filter(([key]) => carried[key] === void 0);
+  if (missing.length === 0)
+    return void 0;
+  return { ...run.metadata, ...Object.fromEntries(missing) };
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/settlement/settle-turn.js
+function unsettled(settlementReport) {
+  return { report: settlementReport, patches: [], captured: 0 };
+}
+function collectTurnEvidence(events) {
+  const rootRunIds = /* @__PURE__ */ new Set();
+  const childRunIds = /* @__PURE__ */ new Set();
+  let closureState = "open";
+  for (const event of events) {
+    const evidence = parseEvidence(event.record.turnEvidence, event.attributionReady);
+    if (evidence.rootRunId !== void 0)
+      rootRunIds.add(evidence.rootRunId);
+    for (const childRunId of evidence.childRunIds)
+      childRunIds.add(childRunId);
+    if (closureRank(evidence.closureState) > closureRank(closureState)) {
+      closureState = evidence.closureState;
+    }
+  }
+  return { rootRunIds, childRunIds, closureState };
+}
+function evidenceResult(turnId, events, { rootRunIds, closureState }, isQuiet) {
+  if (rootRunIds.size === 0)
+    return unsettled(report(turnId, "deferred", "missing-root"));
+  if (rootRunIds.size > 1)
+    return unsettled(report(turnId, "blocked", "conflicting-root", [...rootRunIds].toSorted()));
+  if (closureState === "authoritative")
+    return void 0;
+  if (!isQuiet)
+    return unsettled(report(turnId, "deferred", closureState));
+  if (!isChildTurn(events, [...rootRunIds][0]))
+    warnAboutNeverEndedTurn(turnId);
+  return void 0;
+}
+function isChildTurn(events, rootRunId) {
+  return events.some(({ record, payload }) => record.runId === rootRunId && payload.run.parent_run_id !== void 0);
+}
+var warnedNeverEndedTurns = /* @__PURE__ */ new Set();
+function warnAboutNeverEndedTurn(turnId) {
+  if (warnedNeverEndedTurns.has(turnId))
+    return;
+  warnedNeverEndedTurns.add(turnId);
+  console.warn(fillTemplate(SETTLEMENT_NEVER_ENDED_WARNING, { turnId }));
+}
+function isQuietTurn(events, now) {
+  return events.length > 0 && now - Math.max(...events.map(({ record }) => record.capturedAtMs)) >= SETTLEMENT_QUIET_TURN_MS;
+}
+function groupByRunId(events) {
+  const grouped = /* @__PURE__ */ new Map();
+  for (const event of events) {
+    const runEvents = grouped.get(event.record.runId) ?? [];
+    runEvents.push(event);
+    grouped.set(event.record.runId, runEvents);
+  }
+  return grouped;
+}
+function requiredRunEvents(requiredRunIds, rootRunId, currentByRunId, allByRunId) {
+  const byRunId = /* @__PURE__ */ new Map();
+  for (const runId of requiredRunIds) {
+    byRunId.set(runId, runId === rootRunId ? currentByRunId.get(runId) ?? [] : allByRunId.get(runId) ?? []);
+  }
+  return byRunId;
+}
+function buildTurnRecord(turnId, rootRunId, requiredRunIds, recorded) {
+  return {
+    path: "",
+    origin: "capture",
+    root: recorded.get(rootRunId),
+    children: requiredRunIds.filter((runId) => runId !== rootRunId).map((runId) => recorded.get(runId)),
+    turnId,
+    closed: true,
+    delivered: new Set(requiredRunIds),
+    fixed: /* @__PURE__ */ new Set()
+  };
+}
+function planRunPatch(state, runId) {
+  const { attribution, captureEvents, recorded } = state;
+  const events = captureEvents.get(runId);
+  const run = recorded.get(runId);
+  const merged = attribution === void 0 ? void 0 : metadataAfterFill(run, attribution);
+  const currentAttribution = attributionOf(run.metadata);
+  const added = Object.fromEntries(Object.entries(merged === void 0 ? {} : attribution ?? {}).filter(([key]) => currentAttribution[key] === void 0));
+  const endTime = retainedEndTime(events);
+  const restoreEndTime = endTime !== void 0 && events.some((event) => (event.metadata.runType === "tool" || event.metadata.runType === "root") && !event.attributionReady && capturedEndTime(event) !== void 0);
+  if (Object.keys(added).length === 0 && !restoreEndTime)
+    return void 0;
+  const sourceMetadata = mergeMetadataOptions(events);
+  const metadata = Object.keys(added).length === 0 ? sourceMetadata : addAttribution(sourceMetadata, added);
+  const updatedMetadata = buildCodingAgentMetadata(metadata);
+  if (Object.entries(added).some(([key, value]) => updatedMetadata[key] !== value))
+    throw new Error(SETTLEMENT_ATTRIBUTION_LOST_MESSAGE);
+  if (endTime === void 0 && !state.quiet)
+    return void 0;
+  return { metadata, added, endTime: endTime ?? lastCapturedTime(events) };
+}
+function lastCapturedTime(events) {
+  return new Date(Math.max(...events.map(({ record }) => record.capturedAtMs))).toISOString();
+}
+var warnedDroppedRuns = /* @__PURE__ */ new Set();
+function warnAboutDroppedRuns(turnId, runIds) {
+  for (const runId of runIds) {
+    const key = JSON.stringify([turnId, runId]);
+    if (warnedDroppedRuns.has(key))
+      continue;
+    warnedDroppedRuns.add(key);
+    console.warn(fillTemplate(SETTLEMENT_DROPPED_RUN_WARNING, { runId }));
+  }
+}
+function settlementCaptureInput(state, generated, options, runId, plan) {
+  const { turnId, rootRunId, childRunIds, closureState, dependencies, captureEvents } = state;
+  const events = captureEvents.get(runId);
+  const latest = events.at(-1);
+  const submission = patchPayload(latest, plan.metadata, options.integration, plan.endTime, hasCausalRunError(events), events);
+  const eventId = settlementEventId(turnId, runId, dependencies, rootRunId, childRunIds, plan.added);
+  const previous = orderSourceCaptures(generated.filter((item) => item.runId === runId && item.eventId !== eventId)).at(-1);
+  const previousDependency = previous === void 0 ? [] : [scopeOf(previous)];
+  return {
+    scope: {
+      integration: options.integration,
+      sessionId: options.sessionId,
+      turnId,
+      eventId
+    },
+    input: {
+      turnId,
+      eventId,
+      runId,
+      destinationFingerprint: options.destinationFingerprint,
+      eventKind: LIFECYCLE_SETTLEMENT_EVENT_KIND,
+      normalizedPayload: canonicalJsonValue(submission.payload),
+      metadataProvenance: canonicalJsonValue(submission.metadata),
+      turnEvidence: canonicalJsonValue({
+        rootRunId,
+        childRunIds: [...childRunIds].toSorted(),
+        closureState,
+        [LIFECYCLE_ATTRIBUTION_READY_FIELD]: latest.attributionReady
+      }),
+      dependencies: uniqueScopes([...dependencies, ...previousDependency])
+    }
+  };
+}
+async function captureRunPatch(state, generated, options, runId, plan) {
+  const { input, scope } = settlementCaptureInput(state, generated, options, runId, plan);
+  const result = await options.capture(input);
+  if (result.status === "failed" || result.status === "conflict") {
+    throw new Error(`Could not capture settled run ${runId}: ${result.status}`);
+  }
+  return {
+    patch: { turnId: state.turnId, runId, scope },
+    published: result.status === "published"
+  };
+}
+async function captureTurnPatches(state, requiredRunIds, currentByRunId, generated, options) {
+  const patches = [];
+  let captured = 0;
+  for (const runId of requiredRunIds) {
+    if (!currentByRunId.has(runId))
+      continue;
+    const plan = planRunPatch(state, runId);
+    if (plan === void 0)
+      continue;
+    const outcome = await captureRunPatch(state, generated, options, runId, plan);
+    if (outcome.published)
+      captured += 1;
+    patches.push(outcome.patch);
+  }
+  const reportResult = report(state.turnId, patches.length === 0 ? "settled" : "pending", patches.length === 0 ? "no-change" : "settlement-pending", patches.map(({ runId }) => runId));
+  return {
+    report: {
+      ...reportResult,
+      patches: patches.length,
+      settled: { rootRunId: state.rootRunId, attribution: state.attribution ?? {} }
+    },
+    patches,
+    captured
+  };
+}
+function hasRootPost(events, evidence) {
+  const [rootRunId] = evidence.rootRunIds;
+  return evidence.rootRunIds.size === 1 && events.some(({ payload, record }) => record.runId === rootRunId && payload.operation === "post");
+}
+async function settleLateRuns(turnId, events, generated, settledTurn, options) {
+  const currentByRunId = groupByRunId(events);
+  const runIds = [...currentByRunId.keys()].filter((runId) => runId !== settledTurn.rootRunId && currentByRunId.get(runId).some(({ payload }) => payload.operation === "post"));
+  const state = {
+    turnId,
+    rootRunId: settledTurn.rootRunId,
+    childRunIds: new Set(runIds),
+    closureState: "authoritative",
+    quiet: isQuietTurn(events, options.now ?? Date.now()),
+    dependencies: uniqueScopes(events.map(({ record }) => scopeOf(record))),
+    attribution: Object.keys(settledTurn.attribution).length === 0 ? void 0 : settledTurn.attribution,
+    recorded: new Map(runIds.map((runId) => [runId, recordRun(currentByRunId.get(runId))])),
+    captureEvents: currentByRunId
+  };
+  return captureTurnPatches(state, runIds, currentByRunId, generated, options);
+}
+async function settleOneTurn(turnId, events, generated, allByRunId, options) {
+  const evidence = collectTurnEvidence(events);
+  const settledTurn = hasRootPost(events, evidence) ? void 0 : await options.settledTurn(turnId);
+  if (settledTurn !== void 0)
+    return settleLateRuns(turnId, events, generated, settledTurn, options);
+  const quiet = isQuietTurn(events, options.now ?? Date.now());
+  const early = evidenceResult(turnId, events, evidence, quiet);
+  if (early !== void 0)
+    return early;
+  const { childRunIds, closureState } = evidence;
+  const rootRunId = [...evidence.rootRunIds][0];
+  childRunIds.delete(rootRunId);
+  const droppedRunIds = await options.droppedRunIds(turnId);
+  if (droppedRunIds.has(rootRunId))
+    return unsettled(report(turnId, "blocked", "source-dropped", [rootRunId]));
+  warnAboutDroppedRuns(turnId, [...childRunIds].filter((runId) => droppedRunIds.has(runId)));
+  const requiredRunIds = [
+    rootRunId,
+    ...[...childRunIds].filter((runId) => !droppedRunIds.has(runId)).toSorted()
+  ];
+  const currentByRunId = groupByRunId(events);
+  const captureEvents = requiredRunEvents(requiredRunIds, rootRunId, currentByRunId, allByRunId);
+  const missingRunId = requiredRunIds.find((runId) => !captureEvents.get(runId).some(({ payload }) => payload.operation === "post"));
+  if (missingRunId !== void 0)
+    return unsettled(report(turnId, "deferred", "missing-run", [missingRunId]));
+  const sourceEvents = [...events];
+  for (const childRunId of childRunIds) {
+    sourceEvents.push(...allByRunId.get(childRunId) ?? []);
+  }
+  const sourceScopes = uniqueScopes(sourceEvents.map(({ record }) => scopeOf(record)));
+  const recorded = new Map(requiredRunIds.map((runId) => [runId, recordRun(captureEvents.get(runId))]));
+  const state = {
+    turnId,
+    rootRunId,
+    childRunIds,
+    closureState,
+    quiet,
+    dependencies: sourceScopes,
+    attribution: turnAttribution(buildTurnRecord(turnId, rootRunId, requiredRunIds, recorded)),
+    recorded,
+    captureEvents
+  };
+  return captureTurnPatches(state, requiredRunIds, currentByRunId, generated, options);
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/settlement/pass.js
+async function settleCapturedTurns(options) {
+  if (options.destinations.length === 0)
+    throw new TypeError("At least one settlement destination is required");
+  const sourceRecords = orderSourceCaptures(options.captures.map(({ record }) => record).filter((record) => record.integration === options.integration && record.sessionId === options.sessionId && record.destinationFingerprint === options.destinationFingerprint && (record.eventKind === LIFECYCLE_POST_EVENT_KIND || record.eventKind === LIFECYCLE_PATCH_EVENT_KIND)));
+  const generatedRecords = options.captures.map(({ record }) => record).filter((record) => record.integration === options.integration && record.sessionId === options.sessionId && record.destinationFingerprint === options.destinationFingerprint && record.eventKind === LIFECYCLE_SETTLEMENT_EVENT_KIND);
+  const projected = /* @__PURE__ */ new Map();
+  const allByRunId = /* @__PURE__ */ new Map();
+  for (const record of sourceRecords) {
+    const capture = projectCapture(record, options.integration);
+    if (capture === void 0)
+      continue;
+    const turn = projected.get(record.turnId) ?? [];
+    turn.push(capture);
+    projected.set(record.turnId, turn);
+    const runEvents = allByRunId.get(record.runId) ?? [];
+    runEvents.push(capture);
+    allByRunId.set(record.runId, runEvents);
+  }
+  const generatedByTurn = groupByTurn(generatedRecords);
+  const turns = [.../* @__PURE__ */ new Set([...projected.keys(), ...generatedByTurn.keys()])].toSorted();
+  const reports = [];
+  const patches = [];
+  let captured = 0;
+  for (const turnId of turns) {
+    const events = projected.get(turnId) ?? [];
+    const generated = generatedByTurn.get(turnId) ?? [];
+    const result = await settleOneTurn(turnId, events, generated, allByRunId, options);
+    reports.push(result.report);
+    patches.push(...result.patches);
+    captured += result.captured;
+  }
+  return { progress: { captured, turns: reports }, patches };
+}
+async function refreshSettlementProgress(work, destinations, readOutcome) {
+  const patchesByTurn = /* @__PURE__ */ new Map();
+  for (const patch of work.patches) {
+    const turn = patchesByTurn.get(patch.turnId) ?? [];
+    turn.push(patch);
+    patchesByTurn.set(patch.turnId, turn);
+  }
+  const turns = [];
+  for (const entry of work.progress.turns) {
+    const patches = patchesByTurn.get(entry.turnId) ?? [];
+    if (patches.length === 0 || entry.status !== "pending" && entry.status !== "settled") {
+      turns.push(entry);
+      continue;
+    }
+    const readiness = await captureReadiness(patches.map(({ scope }) => scope), destinations, readOutcome);
+    const { reason: previousReason, destinations: previousDestinations, ...unchanged } = entry;
+    const reason = readiness.status === "delivered" ? previousReason === "settlement-pending" ? void 0 : previousReason : readiness.status === "dropped" ? "settlement-dropped" : "settlement-pending";
+    const reportDestinations = readiness.destinations.length > 0 ? readiness.destinations : previousReason === "settlement-pending" ? void 0 : previousDestinations;
+    turns.push({
+      ...unchanged,
+      status: readiness.status === "pending" ? "pending" : "settled",
+      ...reason === void 0 ? {} : { reason },
+      ...reportDestinations === void 0 ? {} : { destinations: reportDestinations }
+    });
+  }
+  return { captured: work.progress.captured, turns };
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/utils/validation/snapshot.js
+function snapshotData(value) {
+  return copySnapshot(value, /* @__PURE__ */ new WeakMap());
+}
+function copySnapshot(value, copies) {
+  if (value === null || typeof value !== "object")
+    return value;
+  const previous = copies.get(value);
+  if (previous !== void 0)
+    return previous;
+  const prototype = Object.getPrototypeOf(value);
+  if (!Array.isArray(value) && prototype !== Object.prototype && prototype !== null) {
+    throw new TypeError("Snapshot input must contain plain objects and arrays");
+  }
+  let copy;
+  if (Array.isArray(value)) {
+    const array = [];
+    array.length = value.length;
+    copy = array;
+  } else {
+    copy = Object.create(prototype);
+  }
+  copies.set(value, copy);
+  for (const key of Reflect.ownKeys(value)) {
+    if (Array.isArray(value) && key === "length")
+      continue;
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (descriptor === void 0 || !("value" in descriptor)) {
+      throw new TypeError("Snapshot input must use data properties");
+    }
+    Object.defineProperty(copy, key, {
+      value: copySnapshot(descriptor.value, copies),
+      enumerable: descriptor.enumerable === true,
+      configurable: true,
+      writable: true
+    });
+  }
+  return copy;
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/lifecycle/turn-removal.js
+async function removeSettledTurns(options) {
+  const known = new Set(options.knownScopes.map(turnEventKey));
+  const removable = /* @__PURE__ */ new Map();
+  for (const turnId of options.settledTurnIds) {
+    const records = (await options.store.enumerateTurn(options.integration, options.sessionId, turnId)).map(({ record }) => record).filter((record) => record.destinationFingerprint === options.destinationFingerprint);
+    if (records.every((record) => known.has(turnEventKey(record)) && isSettled(record, options.destinations)))
+      removable.set(turnId, records);
+  }
+  const childTurns = [];
+  const removedRunIds = /* @__PURE__ */ new Set();
+  for (const [turnId, records] of removable) {
+    if (rootParentRunId(records) !== void 0) {
+      childTurns.push([turnId, records]);
+      continue;
+    }
+    await removeRecords(options, records, turnId);
+    for (const { runId } of records)
+      removedRunIds.add(runId);
+  }
+  if (childTurns.length === 0)
+    return;
+  const savedRunIds = new Set((await options.store.enumerate(options.integration, options.sessionId)).map(({ record }) => record.runId));
+  let pending = childTurns;
+  while (pending.length > 0) {
+    const waiting = [];
+    for (const [turnId, records] of pending) {
+      const parent = rootParentRunId(records);
+      const newest = Math.max(...records.map(({ capturedAtMs }) => capturedAtMs));
+      const orphaned = !savedRunIds.has(parent) && Date.now() - newest >= LIFECYCLE_CHILD_TURN_GRACE_MS;
+      if (!removedRunIds.has(parent) && !orphaned) {
+        waiting.push([turnId, records]);
+        continue;
+      }
+      await removeRecords(options, records, turnId);
+      for (const { runId } of records)
+        removedRunIds.add(runId);
+    }
+    if (waiting.length === pending.length)
+      return;
+    pending = waiting;
+  }
+}
+async function removeRecords(options, records, turnId) {
+  await options.store.removeTurn(records, options.settledTurns?.get(turnId));
+}
+function turnEventKey(scope) {
+  return JSON.stringify([scope.turnId, scope.eventId]);
+}
+function isSettled(record, destinations) {
+  return destinations.every(({ id }) => record.delivery?.outcomes[id] !== void 0);
+}
+function rootParentRunId(records) {
+  for (const record of records) {
+    const rootRunId = field3(record.turnEvidence, "rootRunId");
+    if (typeof rootRunId !== "string" || record.runId !== rootRunId)
+      continue;
+    const parent = field3(field3(record.normalizedPayload, "run"), "parent_run_id");
+    if (typeof parent === "string")
+      return parent;
+  }
+  return void 0;
+}
+function field3(value, key) {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? value[key] : void 0;
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/lifecycle/bridge.js
+function createLifecycleBridge(options) {
+  const context = createBridgeContext(options);
+  return Object.freeze({
+    accountFingerprint: context.writer.accountFingerprint,
+    capture: (input) => captureLifecycleSubmission(context, input),
+    drain: (input = {}) => drainLifecycleWork(context, input)
+  });
+}
+function createBridgeContext(options) {
+  const integration = options.integration;
+  const sessionId = requireNonBlankString(options.sessionId, "Session ID");
+  const storageRoot = resolve10(options.storageRoot);
+  const captureStore = createCaptureStore(storageRoot);
+  const coordinator = createDeliveryCoordinator({
+    storageRoot,
+    integration,
+    sessionId,
+    ...options.policy === void 0 ? {} : { policy: options.policy }
+  });
+  const writer = createLangSmithUploadWriter({
+    ...options.writer,
+    storageRoot: options.storageRoot
+  });
+  const policy = resolvePolicy(options.policy);
+  return {
+    integration,
+    sessionId,
+    storageRoot,
+    captureStore,
+    coordinator,
+    writer,
+    policy,
+    wake: options.wake,
+    lastSweptAtMs: void 0
+  };
+}
+function parseCaptureRequest(input) {
+  const record = requirePlainRecord(snapshotData(requirePlainRecord(input, "Lifecycle capture")), "Lifecycle capture");
+  const turnId = requireNonBlankString(record["turnId"], "Turn ID");
+  const eventId = requireNonBlankString(record["eventId"], "Event ID");
+  const sourceAge = ownDataField(record, "sourceAgeStartedAtMs");
+  const sourceAgeStartedAtMs = sourceAge.present ? requireSafeEpochMilliseconds(sourceAge.value, "Source age") : void 0;
+  return { record, turnId, eventId, sourceAgeStartedAtMs };
+}
+async function parentPostDependency(context, supplied, value) {
+  const parentRunId = value.payload.run.parent_run_id;
+  if (value.payload.operation !== "post" || parentRunId === void 0)
+    return [];
+  for (const scope of supplied ?? []) {
+    const record = await context.captureStore.read(scope).catch(() => void 0);
+    if (record?.runId === parentRunId && record.eventKind === LIFECYCLE_POST_EVENT_KIND)
+      return [];
+  }
+  const captures = await context.captureStore.enumerate(context.integration, context.sessionId);
+  const parent = captures.find(({ record }) => record.runId === parentRunId && record.eventKind === LIFECYCLE_POST_EVENT_KIND);
+  return parent === void 0 ? [] : [scopeOf(parent.record)];
+}
+async function captureDependencies(context, request, value) {
+  const supplied = request.record["dependencies"];
+  const previous = await context.captureStore.read({
+    integration: context.integration,
+    sessionId: context.sessionId,
+    turnId: request.turnId,
+    eventId: request.eventId
+  });
+  const suppliedKeys = new Set((supplied ?? []).map(scopeKey));
+  if (previous?.dependencies?.some((scope) => !suppliedKeys.has(scopeKey(scope))))
+    return previous.dependencies;
+  if (previous !== void 0)
+    return supplied;
+  const parent = (await parentPostDependency(context, supplied, value)).filter((scope) => !suppliedKeys.has(scopeKey(scope)));
+  return parent.length === 0 ? supplied : [...supplied ?? [], ...parent];
+}
+async function saveProjectedSubmission(context, request, turnEvidence, value) {
+  const dependencies = await captureDependencies(context, request, value);
+  return context.coordinator.capture({
+    turnId: request.turnId,
+    eventId: request.eventId,
+    runId: value.payload.run.id,
+    destinationFingerprint: context.writer.accountFingerprint,
+    eventKind: value.payload.operation === "post" ? LIFECYCLE_POST_EVENT_KIND : LIFECYCLE_PATCH_EVENT_KIND,
+    normalizedPayload: canonicalJsonValue(value.payload),
+    turnEvidence,
+    metadataProvenance: canonicalJsonValue(value.metadata),
+    ...request.sourceAgeStartedAtMs === void 0 ? {} : { sourceAgeStartedAtMs: request.sourceAgeStartedAtMs },
+    ...dependencies === void 0 ? {} : { dependencies },
+    destinationRoutes: context.writer.routes
+  });
+}
+async function retryWithoutSuppliedIdentity(context, request, scope, turnEvidence, projected, identityPresence) {
+  const winner = await context.captureStore.read(scope);
+  if (winner?.runId !== projected.payload.run.id)
+    return void 0;
+  const run = { ...projected.payload.run };
+  if (!identityPresence.startTime)
+    delete run.start_time;
+  if (!identityPresence.traceId)
+    delete run.trace_id;
+  if (!identityPresence.dottedOrder)
+    delete run.dotted_order;
+  const retry = projectSubmission({ ...projected.payload, run, metadata: projected.metadata }, context.integration, previousRunContext(winner));
+  if (retry.status !== "ready")
+    return void 0;
+  return saveProjectedSubmission(context, request, turnEvidence, retry.value);
+}
+async function captureLifecycleSubmission(context, input) {
+  const request = parseCaptureRequest(input);
+  const scope = {
+    integration: context.integration,
+    sessionId: context.sessionId,
+    turnId: request.turnId,
+    eventId: request.eventId
+  };
+  const previous = await context.captureStore.read(scope);
+  const projected = projectSubmission(request.record["submission"], context.integration, previous === void 0 ? void 0 : previousRunContext(previous));
+  if (projected.status === "deferred") {
+    return { status: "deferred", reason: "missing-thread-identity" };
+  }
+  const turnEvidence = projectTurnEvidence(request.record["turnEvidence"], projected.value.payload.privacyMode, deriveAttributionReadiness(request.record["submission"], context.integration));
+  const identityPresence = projected.value.payload.operation === "post" ? suppliedRunIdentityFields(request.record["submission"]) : void 0;
+  let result = await saveProjectedSubmission(context, request, turnEvidence, projected.value);
+  if (result.status === "conflict" && previous === void 0 && identityPresence !== void 0 && projected.value.payload.operation === "post") {
+    result = await retryWithoutSuppliedIdentity(context, request, scope, turnEvidence, projected.value, identityPresence) ?? result;
+  }
+  if (result.status === "published" || result.status === "duplicate")
+    await wakeCapturedWork(result, () => context.wake?.());
+  return result;
+}
+function busyDrainResult() {
+  return { status: "busy", settlement: { captured: 0, turns: [] } };
+}
+async function acquireSettlementLock(context) {
+  const directory = await ensurePrivateDirectory(context.storageRoot, sessionSegments(identifierHash(context.sessionId)));
+  const path3 = join16(directory, `${LIFECYCLE_SETTLEMENT_LOCK_PREFIX}${identifierHash(context.writer.accountFingerprint)}`);
+  return { path: path3, lock: await tryAcquireFileLock(path3) };
+}
+async function sweepWithWarning(fallback, sweep) {
+  try {
+    return await sweep();
+  } catch (error) {
+    console.warn(LIFECYCLE_SWEEP_WARNING, describe(error));
+    return fallback;
+  }
+}
+function claimSweep(context, now) {
+  const lastSweptAtMs = context.lastSweptAtMs;
+  if (lastSweptAtMs !== void 0 && now - lastSweptAtMs < LIFECYCLE_SWEEP_INTERVAL_MS)
+    return false;
+  context.lastSweptAtMs = now;
+  return true;
+}
+function sweepExpiredCaptures(context, now) {
+  return sweepWithWarning(0, () => removeExpiredCaptures({
+    store: context.captureStore,
+    integration: context.integration,
+    destinations: context.writer.destinations.map(({ id }) => id),
+    accountFingerprint: context.writer.accountFingerprint,
+    now,
+    maxAgeMs: context.policy.maxAgeMs,
+    heldUpdate: (record, captures) => isHeldUpdate(record, captures, context.integration)
+  }));
+}
+function sweepStaleFiles(context, now) {
+  return sweepWithWarning(0, () => removeStaleStorageFiles(context.storageRoot, LIFECYCLE_ENGINE_FOLDERS, now - STORAGE_STALE_FILE_MAX_AGE_MS));
+}
+function readCaptureOutcome(context) {
+  return (scope, destination) => context.captureStore.readOutcome(scope, destination);
+}
+async function sendCapturedRuns(context, send) {
+  const { sourceSnapshot, sourceByScope, records, destination, fingerprint: fingerprint2 } = send;
+  const { integration, writer } = context;
+  if (fingerprint2 !== writer.accountFingerprint)
+    throw new Error(LIFECYCLE_UPLOAD_ACCOUNT_CHANGED_MESSAGE);
+  const items = [];
+  for (const record of records) {
+    const submission = restoreSubmission(record, integration);
+    const outgoing = await withholdUnresolvedEndTime({
+      record,
+      submission,
+      sourceSnapshot,
+      sourceByScope,
+      integration,
+      destinations: writer.destinations,
+      readOutcome: readCaptureOutcome(context)
+    });
+    const ready = outgoing ?? await afterSettledTurn(context, record, submission, sourceSnapshot);
+    if (ready === void 0)
+      continue;
+    const route = capturedRoute(record, sourceSnapshot, destination.id);
+    items.push(route === void 0 ? { submission: ready } : { submission: ready, route });
+  }
+  await writer.sendBatch(items, destination.id);
+}
+async function afterSettledTurn(context, record, submission, sourceSnapshot) {
+  const { captureStore, integration, sessionId } = context;
+  const settled = await captureStore.readSettledTurn(integration, sessionId, record.turnId);
+  if (settled !== void 0)
+    return { ...submission, metadata: addAttribution(submission.metadata, settled.attribution) };
+  const runStillSaved = sourceSnapshot.some((source) => source.runId === record.runId && source.eventKind === LIFECYCLE_POST_EVENT_KIND);
+  return runStillSaved ? void 0 : submission;
+}
+async function drainOnce(context, attempted) {
+  const { captureStore, integration, sessionId, writer } = context;
+  const sourceSnapshot = (await captureStore.enumerate(integration, sessionId)).map(({ record }) => record);
+  const sourceByScope = indexCaptureSources(sourceSnapshot);
+  return context.coordinator.drain({
+    writer: {
+      accountFingerprint: writer.accountFingerprint,
+      destinations: writer.destinations,
+      sendBatch: (records, destination, fingerprint2) => sendCapturedRuns(context, {
+        sourceSnapshot,
+        sourceByScope,
+        records,
+        destination,
+        fingerprint: fingerprint2
+      }),
+      batchLimits: {
+        maxRecords: writer.batchLimits.maxRuns,
+        maxBytes: writer.batchLimits.maxBytes
+      }
+    },
+    attempted
+  });
+}
+async function settleSessionTurns(context) {
+  const { captureStore, coordinator, integration, sessionId, writer } = context;
+  const captures = await captureStore.enumerate(integration, sessionId);
+  const work = await settleCapturedTurns({
+    captures,
+    integration,
+    sessionId,
+    destinationFingerprint: writer.accountFingerprint,
+    destinations: writer.destinations,
+    capture: (captureInput) => coordinator.capture(captureInput),
+    readOutcome: readCaptureOutcome(context),
+    droppedRunIds: (turnId) => captureStore.readDroppedRunIds(integration, sessionId, turnId),
+    settledTurn: (turnId) => captureStore.readSettledTurn(integration, sessionId, turnId)
+  });
+  return { captures, work };
+}
+function mergeDrainResults(first, second) {
+  return {
+    status: "drained",
+    delivered: first.delivered + second.delivered,
+    dropped: first.dropped + second.dropped,
+    failed: first.failed + second.failed,
+    pending: second.pending,
+    ...second.nextRetryAtMs === void 0 ? {} : { nextRetryAtMs: second.nextRetryAtMs },
+    accountMismatch: second.accountMismatch
+  };
+}
+async function drainWhileLocked(context, input) {
+  const { captureStore, integration, sessionId, writer } = context;
+  const attempted = /* @__PURE__ */ new Set();
+  const now = input.now ?? Date.now();
+  let expired = 0;
+  if (claimSweep(context, now)) {
+    expired = await sweepExpiredCaptures(context, now);
+    await sweepStaleFiles(context, now);
+  }
+  const first = await drainOnce(context, attempted);
+  if (first.status === "busy")
+    return busyDrainResult();
+  const { captures, work } = await settleSessionTurns(context);
+  let result = first;
+  if (work.progress.captured > 0) {
+    const second = await drainOnce(context, attempted);
+    if (second.status === "drained")
+      result = mergeDrainResults(first, second);
+  }
+  const readOutcome = readCaptureOutcome(context);
+  const settlement = await refreshSettlementProgress(work, writer.destinations, readOutcome);
+  await removeSettledTurns({
+    integration,
+    sessionId,
+    destinationFingerprint: writer.accountFingerprint,
+    store: captureStore,
+    destinations: writer.destinations,
+    settledTurnIds: settlement.turns.filter((entry) => entry.status === "settled").map((entry) => entry.turnId),
+    settledTurns: new Map(settlement.turns.flatMap((entry) => entry.settled === void 0 ? [] : [[entry.turnId, entry.settled]])),
+    knownScopes: [
+      ...captures.map(({ record }) => record),
+      ...work.patches.map(({ scope }) => scope)
+    ]
+  });
+  return { ...result, dropped: result.dropped + expired, settlement };
+}
+async function drainLifecycleWork(context, input) {
+  const { path: path3, lock } = await acquireSettlementLock(context);
+  if (lock === void 0)
+    return busyDrainResult();
+  let drainResult;
+  try {
+    drainResult = await drainWhileLocked(context, input);
+  } finally {
+    await lock.release();
+    await removeEmptyLockFolders(path3, context.storageRoot);
+  }
+  if (drainResult.status === "drained" && drainResult.delivered + drainResult.dropped > 0) {
+    await context.wake?.();
+  }
+  return drainResult;
+}
+function capturedRoute(record, sourceSnapshot, destination) {
+  return record.destinationRoutes?.[destination] ?? sourceSnapshot.find((source) => source.runId === record.runId && source.destinationRoutes?.[destination] !== void 0)?.destinationRoutes?.[destination];
+}
+function suppliedRunIdentityFields(value) {
+  const source = requirePlainRecord(value, "Prepared run submission");
+  const run = requirePlainRecord(requireOwnDataField(source, "run"), "Normalized run snapshot");
+  const supplied = (key) => {
+    const field4 = ownDataField(run, key);
+    return field4.present && field4.value !== void 0;
+  };
+  return {
+    startTime: supplied("start_time"),
+    traceId: supplied("trace_id"),
+    dottedOrder: supplied("dotted_order")
+  };
+}
+function previousRunContext(record) {
+  const payload = requirePlainRecord(record.normalizedPayload, "Stored run payload");
+  const runField = ownDataField(payload, "run");
+  if (!runField.present)
+    throw new TypeError(LIFECYCLE_STORED_RUN_CONTEXT_IS_REQUIRED_MESSAGE);
+  const run = requirePlainRecord(runField.value, "Stored run context");
+  const context = {
+    id: requireNonBlankString(run["id"], "Run ID"),
+    name: requireNonBlankString(run["name"], "Run name"),
+    run_type: requireNonBlankString(run["run_type"], "Run type")
+  };
+  const startTime = ownDataField(run, "start_time");
+  if (startTime.present && startTime.value !== void 0)
+    context.start_time = requireTimestamp(startTime.value);
+  const parentRunId = ownDataField(run, "parent_run_id");
+  if (parentRunId.present && parentRunId.value !== void 0) {
+    context.parent_run_id = requireNonBlankString(parentRunId.value, "Parent run ID");
+  }
+  const traceId = ownDataField(run, "trace_id");
+  if (traceId.present && traceId.value !== void 0) {
+    context.trace_id = requireNonBlankString(traceId.value, "Trace ID");
+  }
+  const dottedOrder = ownDataField(run, "dotted_order");
+  if (dottedOrder.present && dottedOrder.value !== void 0) {
+    context.dotted_order = requireNonBlankString(dottedOrder.value, "Dotted order");
+  }
+  return context;
+}
+function restoreSubmission(record, integration) {
+  const payload = canonicalJsonObject(record.normalizedPayload, "Stored run payload");
+  if (payload["integration"] !== integration)
+    throw new TypeError(LIFECYCLE_STORED_INTEGRATION_DOES_NOT_MATCH_LIFECYCLE_BRIDGE_MESSAGE);
+  if (payload["run"] === null || typeof payload["run"] !== "object") {
+    throw new TypeError(LIFECYCLE_STORED_RUN_DATA_IS_REQUIRED_MESSAGE);
+  }
+  const run = payload["run"];
+  if (run["id"] !== record.runId)
+    throw new TypeError(LIFECYCLE_STORED_RUN_ID_DOES_NOT_MATCH_ITS_CAPTURE_MESSAGE);
+  const mode = payload["privacyMode"];
+  if (mode !== "full" && mode !== "metadata")
+    throw new TypeError(LIFECYCLE_STORED_PRIVACY_MODE_IS_INVALID_MESSAGE);
+  const projected = projectSubmission({ ...payload, metadata: record.metadataProvenance }, integration);
+  if (projected.status === "deferred")
+    throw new TypeError(LIFECYCLE_STORED_CAPTURE_IS_MISSING_THREAD_IDENTITY_MESSAGE);
+  return { ...projected.value.payload, metadata: projected.value.metadata };
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracing/reconstruction/worker.js
 import { join as join17, resolve as resolve11 } from "node:path";
@@ -15557,15 +21437,116 @@ import { spawn } from "node:child_process";
 import { closeSync as closeSync2, mkdirSync as mkdirSync5, openSync as openSync2, statSync as statSync3, writeSync as writeSync2 } from "node:fs";
 import { dirname as dirname10, join as join19 } from "node:path";
 
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/utils/binary-runtime.js
+function builtAsBinary() {
+  return typeof LS_COMPILED_BINARY !== "undefined";
+}
+
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/utils/tls/system-certificates.js
 import { readFileSync as readFileSync7, writeFileSync as writeFileSync3 } from "node:fs";
 import * as tls from "node:tls";
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/utils/tls/tls-constants.js
+var EXTRA_CERTIFICATES_VARIABLE = "NODE_EXTRA_CA_CERTS";
+var SYSTEM_CERTIFICATE_STORE = "system";
+var CERTIFICATE_FILE_ENCODING = "utf8";
+var SYSTEM_CERTIFICATES_WARNING = "Uploads will not trust this computer's certificates:";
+var CERTIFICATE_PATTERN = /-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/g;
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/utils/tls/system-certificates.js
+function trustSystemCertificates(file, environment, readSystem = readSystemStore) {
+  const existing = environment[EXTRA_CERTIFICATES_VARIABLE] || void 0;
+  if (existing === file)
+    return { environment };
+  try {
+    const system = readSystem();
+    if (system.length === 0)
+      return { environment };
+    const extra = existing === void 0 ? [] : [readFileSync7(existing, CERTIFICATE_FILE_ENCODING)];
+    writeIfChanged(file, bundle([...extra, ...system]));
+    return { environment: { ...environment, [EXTRA_CERTIFICATES_VARIABLE]: file } };
+  } catch (error) {
+    return { environment, warning: `${SYSTEM_CERTIFICATES_WARNING} ${describe(error)}` };
+  }
+}
+function readSystemStore() {
+  return typeof tls.getCACertificates === "function" ? tls.getCACertificates(SYSTEM_CERTIFICATE_STORE) : [];
+}
+function bundle(sources) {
+  const certificates = new Set(sources.flatMap((source) => source.match(CERTIFICATE_PATTERN) ?? []));
+  return [...certificates].map((certificate) => `${certificate}
+`).join("");
+}
+function writeIfChanged(file, contents) {
+  if (readIfPresent(file) !== contents)
+    writeFileSync3(file, contents);
+}
+function readIfPresent(file) {
+  try {
+    return readFileSync7(file, CERTIFICATE_FILE_ENCODING);
+  } catch {
+    return void 0;
+  }
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/plugin/worker-launch.js
+function launchDetachedWorker(args, options = {}) {
+  const root = options.storageRoot;
+  const log = root === void 0 ? void 0 : openLog(join19(root, WORKER_LOG_FILE_NAME));
+  const certificates = root === void 0 ? void 0 : trustSystemCertificates(join19(root, SYSTEM_CERTIFICATES_FILE_NAME), process.env);
+  if (log !== void 0 && certificates?.warning !== void 0)
+    logWarning(log, certificates.warning);
+  const child = spawn(options.executable ?? process.execPath, [...scriptArguments(), ...args], {
+    detached: true,
+    env: certificates?.environment ?? process.env,
+    stdio: log === void 0 ? "ignore" : ["ignore", log, log],
+    windowsHide: true
+  });
+  if (log !== void 0)
+    closeSync2(log);
+  return new Promise((resolve13, reject) => {
+    child.once("error", reject);
+    child.once("spawn", () => {
+      if (child.pid === void 0) {
+        reject(new Error(WORKER_NO_PID_MESSAGE));
+        return;
+      }
+      child.unref();
+      resolve13(child.pid);
+    });
+  });
+}
+function scriptArguments() {
+  const entry = process.argv[1];
+  const compiled = builtAsBinary() || entry === void 0 || COMPILED_BINARY_ENTRY_PREFIXES.some((prefix) => entry.startsWith(prefix));
+  return compiled ? [] : [entry];
+}
+function openLog(path3) {
+  try {
+    mkdirSync5(dirname10(path3), { recursive: true });
+    const size = statSync3(path3, { throwIfNoEntry: false })?.size ?? 0;
+    const flag = size > WORKER_LOG_MAX_BYTES ? WORKER_LOG_TRUNCATE_FLAG : WORKER_LOG_APPEND_FLAG;
+    return openSync2(path3, flag, WORKER_LOG_MODE);
+  } catch {
+    return void 0;
+  }
+}
+function logWarning(log, warning) {
+  try {
+    writeSync2(log, `${warning}
+`);
+  } catch {
+    return;
+  }
+}
 
 // node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/plugin/notice-cooldown.js
 import { join as join20 } from "node:path";
 
 // dist/src/constants.js
+var LS_INTEGRATION = "devin";
 var PLUGIN_VERSION = true ? "0.1.0" : "0.0.0-dev";
+var WORKER_ARG = "worker";
 var HOOK_EVENTS = [
   "SessionStart",
   "UserPromptSubmit",
@@ -15574,16 +21555,1690 @@ var HOOK_EVENTS = [
   "Stop",
   "SessionEnd"
 ];
-var USAGE = "usage: langsmith-devin-tracing <hook event>";
+var USAGE = "usage: langsmith-devin-tracing <hook event> | worker";
+var API_KEY_ENV = "LANGSMITH_API_KEY";
+var API_URL_ENV = "LANGSMITH_ENDPOINT";
+var PROJECT_ENV = "LANGSMITH_PROJECT";
+var PLUGIN_DATA_ENV = "PLUGIN_DATA";
+var DEFAULT_API_URL2 = "https://api.smith.langchain.com";
+var DEFAULT_PROJECT = "devin";
+var STATE_FOLDER_NAME = ".langsmith-devin";
+var TURN_RUN_NAME = "Devin";
+var REPLY_TOOL_NAME = "message_user";
+var CHAT_MESSAGE_PATTERN = /^<received_chat_message\b[^>]*>([\s\S]*)<\/received_chat_message>$/u;
+var EXIT_CODE_PATTERN = /\nExit code: (-?\d+)\s*$/u;
 var HOOK_WARNING_PREFIX = "langsmith-devin: ";
 
+// dist/src/tracer-hooks.js
+import { text } from "node:stream/consumers";
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracer/paths.js
+import { join as join21 } from "node:path";
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracer/constants.js
+var PLUGINS_BASE_FOLDER = "langsmith_plugins_base";
+var LOCK_FILE = "tracer.lock";
+var SNAPSHOT_FILE = "snapshot.json";
+var NOTES_FILE = "notes.jsonl";
+var LOG_FILE = "tracer.log";
+var TRACER_FOLDER_MODE = 448;
+var NOTES_FILE_MODE = 384;
+var READ_CHUNK_BYTES = 1048576;
+var BOOKMARK_CHECK_BYTES = 1048576;
+var NEWLINE = 10;
+var SNAPSHOT_VERSION = 1;
+var SNAPSHOT_TEMP_SUFFIX = ".tmp";
+var SNAPSHOT_FILE_MODE = 384;
+var LEGACY_IMPORT_WINDOW_MS = 24 * 60 * 60 * 1e3;
+var LEGACY_ENGINE_FOLDER = "langsmith_engine";
+var LEGACY_STATE_FILE = "langsmith_state.json";
+var LEGACY_QUEUE_WAIT_MS = 3e4;
+var LEGACY_DROPPED_WARNING = "dropped {uploads} queued uploads from {sessions} old sessions: {missing} missing from the old state, {writerless} with tracing off, no known destination or no old rebuild code, {otherAccount} recorded under another account";
+var IGNORED_RUNS = { post: () => void 0, patch: () => void 0 };
+var NOTES_ROTATE_BYTES = 10 * 1024 * 1024;
+var ROTATED_NOTES_SUFFIX = ".rotated.";
+var ROTATED_NOTES_NAME = /\.rotated\.(\d+)-(\d+)$/u;
+var ROTATED_NOTES_SETTLE_MS = 500;
+var UPLOAD_QUEUE_MAX_REQUESTS_IN_FLIGHT = 4;
+var MAX_QUEUED_BYTES = 40 * 1024 * 1024;
+var MAX_QUEUED_RUNS = 5e3;
+var UPLOAD_QUEUE_POLICY = { retryBaseMs: 500, retryMaxMs: 1e4 };
+var UPLOAD_QUEUE_RETRIES_BEFORE_SPLIT = 5;
+var UPLOAD_QUEUE_PATCH_FIELDS = ["inputs", "outputs", "end_time", "error"];
+var UPLOAD_QUEUE_RETRY_LOG = "Upload of {count} runs to {destination} failed, retrying in {delayMs} ms: {reason}";
+var UPLOAD_QUEUE_DROPPED_LOG = "DROPPED run {runId} of session {sessionId} on {destination}, since LangSmith rejected it for good: {reason}{hint}";
+var UPLOAD_QUEUE_GAVE_UP_LOG = "DROPPED run {runId} of session {sessionId} on {destination}, since it failed again when sent on its own: {reason}";
+var UPLOAD_QUEUE_WRITER_FAILED_LOG = "DROPPED every run for an upload setting that could not be used: {reason}";
+var LOCK_TEMPORARY_SUFFIX = ".claim.";
+var LOCK_TAKEOVER_SUFFIX = ".takeover";
+var LOCK_ATTEMPTS = 3;
+var LOCK_TAKEOVER_STALE_MS = 1e3;
+var BOOT_TIME_SLACK_MS = 5e3;
+var UNREAD_NOTES = { base: 0, offset: 0 };
+var HOOK_WARNING_PREFIX2 = "langsmith tracer: ";
+var READ_DEBOUNCE_MS = 20;
+var TICK_MS = 500;
+var IDLE_EXIT_MS = 3e3;
+var ABANDONED_EXIT_MS = 6e5;
+var QUIET_SESSION_FORGET_MS = 24 * 60 * 60 * 1e3;
+var HANDOFF_WAIT_MS = 3e4;
+var SESSION_END_EVENT = "SessionEnd";
+var WORKER_STARTED_LOG = "worker started";
+var WORKER_STOPPED_LOG = "worker stopped";
+var WORKER_RESUMED_LOG = "worker resumed for late notes";
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracer/paths.js
+function tracerPaths(agentStateFolder) {
+  const folder = join21(agentStateFolder, PLUGINS_BASE_FOLDER);
+  return {
+    folder,
+    lock: join21(folder, LOCK_FILE),
+    snapshot: join21(folder, SNAPSHOT_FILE),
+    notes: join21(folder, NOTES_FILE),
+    log: join21(folder, LOG_FILE)
+  };
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracer/reader/reader.js
+import { closeSync as closeSync3, existsSync as existsSync3, fstatSync, openSync as openSync3 } from "node:fs";
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracer/reader/bookmark.js
+import { readSync as readSync2 } from "node:fs";
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracer/reader/lines.js
+import { readSync } from "node:fs";
+function scanLines(file, from, to, visit) {
+  let carried = Buffer.alloc(0);
+  let carriedStart = from;
+  let position = from;
+  while (position < to) {
+    const chunk = Buffer.alloc(Math.min(READ_CHUNK_BYTES, to - position));
+    const count = readSync(file, chunk, 0, chunk.length, position);
+    if (count === 0)
+      break;
+    position += count;
+    const data = Buffer.concat([carried, chunk.subarray(0, count)]);
+    let lineStart = 0;
+    let newline = data.indexOf(NEWLINE);
+    while (newline !== -1) {
+      const end = carriedStart + newline + 1;
+      if (visit(data.subarray(lineStart, newline), end))
+        return end;
+      lineStart = newline + 1;
+      newline = data.indexOf(NEWLINE, lineStart);
+    }
+    carried = Buffer.from(data.subarray(lineStart));
+    carriedStart += lineStart;
+  }
+  return carriedStart;
+}
+function parseLine(text2) {
+  try {
+    return JSON.parse(text2.toString());
+  } catch {
+    return void 0;
+  }
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracer/reader/bookmark.js
+function recoverBookmark(file, size, bookmark, lineId, notices) {
+  if (bookmark.offset === 0)
+    return;
+  const id = bookmark.lastLineId;
+  if (id === void 0) {
+    if (bookmark.offset <= size)
+      return;
+    bookmark.offset = 0;
+    notices.push(`${bookmark.path} shrank and has no line ID to resume from, reading from the start`);
+    return;
+  }
+  if (bookmark.offset <= size && lastIdEndingAt(file, bookmark.offset, lineId) === id)
+    return;
+  const end = findLineEnd(file, size, id, lineId);
+  if (end === void 0) {
+    bookmark.offset = 0;
+    notices.push(`line ${id} is gone from ${bookmark.path}, reading from the start`);
+    return;
+  }
+  bookmark.offset = end;
+  notices.push(`${bookmark.path} changed, resuming after line ${id} at byte ${end}`);
+}
+function idOf(text2, lineId) {
+  const line = parseLine(text2.toString("utf8"));
+  return line === void 0 ? void 0 : lineId(line);
+}
+function lastIdEndingAt(file, offset, lineId) {
+  const last = Buffer.alloc(1);
+  if (offset === 0 || readSync2(file, last, 0, 1, offset - 1) !== 1 || last[0] !== NEWLINE)
+    return void 0;
+  let end = offset - 1;
+  let rest = Buffer.alloc(0);
+  for (; ; ) {
+    const start = Math.max(0, end - BOOKMARK_CHECK_BYTES);
+    const chunk = Buffer.alloc(end - start);
+    readSync2(file, chunk, 0, chunk.length, start);
+    let text2 = Buffer.concat([chunk, rest]);
+    for (let cut = text2.lastIndexOf(NEWLINE); cut !== -1; cut = text2.lastIndexOf(NEWLINE)) {
+      const id = idOf(text2.subarray(cut + 1), lineId);
+      if (id !== void 0)
+        return id;
+      text2 = text2.subarray(0, cut);
+    }
+    if (start === 0)
+      return idOf(text2, lineId);
+    rest = text2;
+    end = start;
+  }
+}
+function findLineEnd(file, size, id, lineId) {
+  let found;
+  scanLines(file, 0, size, (text2, end) => {
+    if (!text2.includes(id))
+      return false;
+    const line = parseLine(text2);
+    if (line === void 0 || lineId(line) !== id)
+      return false;
+    found = end;
+    return true;
+  });
+  return found;
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracer/reader/reader.js
+var checkedInodes = /* @__PURE__ */ new WeakMap();
+function readNewLines(bookmark, lineId) {
+  const lines = [];
+  const notices = [];
+  if (!existsSync3(bookmark.path))
+    return { lines, notices, reachedEnd: true };
+  const file = openSync3(bookmark.path, "r");
+  try {
+    const { size: bigSize, ino } = fstatSync(file, { bigint: true });
+    const size = Number(bigSize);
+    if (size < bookmark.offset || ino === 0n || checkedInodes.get(bookmark) !== ino) {
+      recoverBookmark(file, size, bookmark, lineId, notices);
+      checkedInodes.set(bookmark, ino);
+    }
+    const start = bookmark.offset;
+    let reachedEnd = true;
+    bookmark.offset = scanLines(file, start, size, (text2, end) => {
+      const line = parseLine(text2);
+      if (line !== void 0) {
+        lines.push({ line, end });
+        const id = lineId(line);
+        if (id !== void 0)
+          bookmark.lastLineId = id;
+      } else if (text2.toString("utf8").trim() !== "") {
+        notices.push(`skipped an unreadable line ending at byte ${end} of ${bookmark.path}`);
+      }
+      reachedEnd = end - start < READ_CHUNK_BYTES;
+      return !reachedEnd;
+    });
+    return { lines, notices, reachedEnd };
+  } finally {
+    closeSync3(file);
+  }
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracer/snapshot/legacy.js
+import { existsSync as existsSync5, mkdirSync as mkdirSync6, readdirSync as readdirSync2, readFileSync as readFileSync9, rmSync as rmSync2 } from "node:fs";
+import { isAbsolute as isAbsolute3, join as join22 } from "node:path";
+import { setTimeout as delay5 } from "node:timers/promises";
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracer/snapshot/snapshot.js
+import { existsSync as existsSync4, readFileSync as readFileSync8 } from "node:fs";
+function loadSnapshot(path3) {
+  const empty = { version: SNAPSHOT_VERSION, sessions: {} };
+  if (!existsSync4(path3))
+    return { snapshot: empty };
+  try {
+    const parsed = JSON.parse(readFileSync8(path3, "utf8"));
+    if (parsed.version !== SNAPSHOT_VERSION || typeof parsed.sessions !== "object") {
+      return { snapshot: empty, problem: `ignored ${path3} since its version is unknown` };
+    }
+    return { snapshot: parsed };
+  } catch (error) {
+    return { snapshot: empty, problem: `ignored unreadable ${path3}: ${String(error)}` };
+  }
+}
+function writeSnapshot(path3, snapshot) {
+  publishByRename(path3, JSON.stringify(snapshot), SNAPSHOT_TEMP_SUFFIX, SNAPSHOT_FILE_MODE);
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracer/worker/credentials.js
+function withoutKey(config) {
+  const copy = { ...config };
+  delete copy.apiKey;
+  return copy;
+}
+function withoutCredentials(writer) {
+  return {
+    ...writer,
+    destinations: writer.destinations.map(withoutKey),
+    ...writer.replicas ? { replicas: writer.replicas.map(withoutKey) } : {}
+  };
+}
+function destinationWithKey(destination, credentials) {
+  const apiKey = credentials.destinations[0]?.apiKey;
+  return destination.login || !apiKey ? destination : { ...destination, apiKey };
+}
+function replicaWithKey(replica, credentials) {
+  const apiKey = credentials.replicas?.find(({ apiUrl }) => apiUrl === replica.apiUrl)?.apiKey;
+  return apiKey ? { ...replica, apiKey } : replica;
+}
+function withCredentials(writer, credentials) {
+  return {
+    ...writer,
+    destinations: writer.destinations.map((destination) => destinationWithKey(destination, credentials)),
+    ...writer.replicas ? { replicas: writer.replicas.map((replica) => replicaWithKey(replica, credentials)) } : {}
+  };
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracer/snapshot/legacy.js
+function transcriptEnd(path3, lineId) {
+  const bookmark = { path: path3, offset: 0 };
+  for (; ; )
+    if (readNewLines(bookmark, lineId).reachedEnd)
+      return bookmark;
+}
+function openTurnStart(path3, lineId, turn) {
+  if (turn.fromStart)
+    return { path: path3, offset: 0 };
+  if (turn.afterLineId === void 0)
+    return transcriptEnd(path3, lineId);
+  const bookmark = { path: path3, offset: 0 };
+  for (; ; ) {
+    const { lines, reachedEnd } = readNewLines(bookmark, lineId);
+    const after = lines.find(({ line }) => lineId(line) === turn.afterLineId);
+    if (after !== void 0)
+      return { path: path3, offset: after.end, lastLineId: turn.afterLineId };
+    if (reachedEnd)
+      return void 0;
+  }
+}
+function importSessions(options, sessions, paths) {
+  const saved = loadSnapshot(paths.snapshot).snapshot;
+  const cutoff = Date.now() - LEGACY_IMPORT_WINDOW_MS;
+  for (const { sessionId, transcriptPath, updatedAt, tracingMode, writer, openTurn } of sessions) {
+    if (updatedAt < cutoff || writer === void 0)
+      continue;
+    const { lineId } = options.createBuilder({
+      sessionId,
+      savedState: void 0,
+      sink: IGNORED_RUNS
+    });
+    const resume = openTurn && openTurnStart(transcriptPath, lineId, openTurn);
+    saved.sessions[sessionId] = {
+      sessionId,
+      integration: options.integration,
+      writer: withoutCredentials(writer),
+      bookmarks: { [transcriptPath]: resume ?? transcriptEnd(transcriptPath, lineId) },
+      pendingNotes: [],
+      builderState: resume === void 0 ? void 0 : openTurn?.builderState,
+      tracingMode,
+      ended: false
+    };
+  }
+  mkdirSync6(paths.folder, { recursive: true, mode: TRACER_FOLDER_MODE });
+  writeSnapshot(paths.snapshot, saved);
+}
+async function handOverOpenTurn(storageRoot, integration, sessionId, rootRunId) {
+  for (const directory of [CAPTURE_TURNS_DIRECTORY, CAPTURE_JOBS_DIRECTORY]) {
+    const store = createCaptureStore(storageRoot, directory);
+    for (const { record } of await store.enumerateTurn(integration, sessionId, rootRunId))
+      if (record.runId !== rootRunId || record.eventKind !== LIFECYCLE_POST_EVENT_KIND)
+        await store.remove(scopeOf(record));
+  }
+}
+async function sendOldSession(storageRoot, integration, { sessionId, writer, recover, openTurn }, dropped) {
+  if (openTurn !== void 0)
+    await handOverOpenTurn(storageRoot, integration, sessionId, openTurn.rootRunId);
+  await recover();
+  const bridge = createLifecycleBridge({ storageRoot, integration, sessionId, writer });
+  const result = await bridge.drain();
+  const account = bridge.accountFingerprint;
+  const jobs = await createCaptureStore(storageRoot, CAPTURE_JOBS_DIRECTORY).enumerate(integration, sessionId);
+  const ownJobs = jobs.filter(({ record }) => record.destinationFingerprint === account);
+  if (result.status !== "drained" || result.pending > 0 || ownJobs.length > 0)
+    return false;
+  const otherAccount = result.accountMismatch + jobs.length;
+  dropped.otherAccount += Number(otherAccount > 0);
+  dropped.uploads += otherAccount;
+  return true;
+}
+async function sendOldQueue(storageRoot, integration, sessions, resumed, log) {
+  if (!existsSync5(storageRoot))
+    return true;
+  let sent = true;
+  const dropped = { missing: 0, writerless: 0, otherAccount: 0, uploads: 0 };
+  const queued = /* @__PURE__ */ new Map();
+  for (const directory of [CAPTURE_TURNS_DIRECTORY, CAPTURE_JOBS_DIRECTORY]) {
+    const store = createCaptureStore(storageRoot, directory);
+    for (const { sessionId, captures } of await store.enumerateSessions(integration))
+      queued.set(sessionId, (queued.get(sessionId) ?? 0) + captures.length);
+  }
+  for (const [sessionId, uploads] of queued) {
+    const session = sessions.find((listed) => listed.sessionId === sessionId);
+    const { writer, recover, openTurn } = session ?? {};
+    if (writer === void 0 || recover === void 0) {
+      dropped[session === void 0 ? "missing" : "writerless"] += 1;
+      dropped.uploads += uploads;
+      continue;
+    }
+    const handedOver = resumed.has(sessionId) ? openTurn : void 0;
+    const recovery = { sessionId, writer, recover, openTurn: handedOver };
+    const done = await sendOldSession(storageRoot, integration, recovery, dropped).catch((error) => {
+      log(`could not send old session ${sessionId}: ${describe(error)}`);
+      return false;
+    });
+    sent = done && sent;
+  }
+  const sessionCount = dropped.missing + dropped.writerless + dropped.otherAccount;
+  if (sessionCount > 0)
+    log(fillTemplate(LEGACY_DROPPED_WARNING, { ...dropped, sessions: sessionCount }));
+  return sent;
+}
+function resumedSessions(paths) {
+  const { sessions } = loadSnapshot(paths.snapshot).snapshot;
+  return new Set(Object.values(sessions).filter(({ builderState }) => builderState !== void 0).map(({ sessionId }) => sessionId));
+}
+function claimPid(claim) {
+  try {
+    return JSON.parse(claim).pid;
+  } catch {
+    return void 0;
+  }
+}
+function lockHolders(folder) {
+  try {
+    return readdirSync2(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile() && entry.parentPath.endsWith(FILE_LOCK_DIRECTORY_SUFFIX)).map(({ parentPath, name }) => readFileSync9(join22(parentPath, name), "utf8")).flatMap((claim) => claimPid(claim) ?? []);
+  } catch {
+    return existsSync5(folder) ? void 0 : [];
+  }
+}
+async function oldWorkersStopped(folders, deadline) {
+  const holders = /* @__PURE__ */ new Set();
+  for (; ; ) {
+    const scans = folders.map((folder) => lockHolders(folder));
+    for (const pid of scans.flat())
+      if (pid !== void 0)
+        holders.add(pid);
+    for (const pid of holders)
+      if (pid === process.pid || processIsAlive(pid) !== true)
+        holders.delete(pid);
+    if (holders.size === 0 && !scans.includes(void 0))
+      return true;
+    if (Date.now() >= deadline)
+      return false;
+    await delay5(FILE_LOCK_POLL_INTERVAL_MS);
+  }
+}
+function upgradeLegacyState(options, log) {
+  if (!isAbsolute3(options.agentStateFolder)) {
+    throw new Error(`refusing to import legacy state from relative folder "${options.agentStateFolder}"`);
+  }
+  const legacyEngine = join22(options.agentStateFolder, LEGACY_ENGINE_FOLDER);
+  const legacyState = join22(options.agentStateFolder, LEGACY_STATE_FILE);
+  if (!existsSync5(legacyEngine) && !existsSync5(legacyState))
+    return Promise.resolve();
+  const paths = tracerPaths(options.agentStateFolder);
+  const sessions = existsSync5(legacyState) ? options.readLegacySessions(legacyState) : [];
+  if (!existsSync5(paths.snapshot))
+    importSessions(options, sessions, paths);
+  const integration = options.integration;
+  const stateClaims = `${legacyState}${FILE_LOCK_DIRECTORY_SUFFIX}`;
+  const resumed = resumedSessions(paths);
+  const deadline = Date.now() + LEGACY_QUEUE_WAIT_MS;
+  const sending = sendOldQueue(legacyEngine, integration, sessions, resumed, log).then((sent) => sent && oldWorkersStopped([legacyEngine, stateClaims], deadline)).catch(() => false);
+  const timeout = delay5(LEGACY_QUEUE_WAIT_MS, false, { ref: false });
+  return Promise.race([sending, timeout]).then((sent) => {
+    if (!sent)
+      return;
+    rmSync2(legacyEngine, { recursive: true, force: true });
+    rmSync2(legacyState, { force: true });
+    rmSync2(stateClaims, { recursive: true, force: true });
+  });
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracer/upload-queue/submissions.js
+function mergeRun(base, update) {
+  if (update === void 0)
+    return base;
+  const merged = { ...base };
+  for (const [field4, value] of Object.entries(update)) {
+    if (value !== void 0)
+      merged[field4] = value;
+  }
+  return merged;
+}
+function postSubmission(run) {
+  const privacyMode = run.tracingMode === "metadata" ? "metadata" : "full";
+  return {
+    operation: "post",
+    integration: run.metadata.integration,
+    privacyMode,
+    metadata: run.metadata,
+    ...privacyMode === "metadata" ? { privacyContext: { status: privacyStatus2(run) } } : {},
+    run: {
+      id: run.id,
+      name: run.name,
+      run_type: run.run_type,
+      start_time: run.start_time,
+      trace_id: run.trace_id,
+      dotted_order: run.dotted_order,
+      inputs: run.inputs ?? {},
+      ...run.parent_run_id === void 0 ? {} : { parent_run_id: run.parent_run_id },
+      ...run.end_time === void 0 ? {} : { end_time: run.end_time },
+      ...run.outputs === void 0 ? {} : { outputs: run.outputs },
+      ...run.error === void 0 ? {} : { error: run.error }
+    }
+  };
+}
+function patchSubmission(patch) {
+  const fields = [];
+  const values = {};
+  for (const field4 of UPLOAD_QUEUE_PATCH_FIELDS) {
+    if (patch[field4] === void 0)
+      continue;
+    fields.push(field4);
+    values[field4] = patch[field4];
+  }
+  return {
+    operation: "patch",
+    integration: patch.metadata.integration,
+    privacyMode: patch.tracingMode === "metadata" ? "metadata" : "full",
+    metadata: patch.metadata,
+    privacyContext: { status: privacyStatus2(patch) },
+    run: {
+      id: patch.id,
+      name: patch.name,
+      run_type: patch.run_type,
+      trace_id: patch.trace_id,
+      dotted_order: patch.dotted_order,
+      ...patch.parent_run_id === void 0 ? {} : { parent_run_id: patch.parent_run_id },
+      ...patch.start_time === void 0 ? {} : { start_time: patch.start_time }
+    },
+    patch: { fields, values }
+  };
+}
+function privacyStatus2(run) {
+  if (run.error !== void 0)
+    return "error";
+  return run.end_time === void 0 ? "running" : "completed";
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracer/upload-queue/queued-runs.js
+function runKey(lane, runId) {
+  return JSON.stringify([lane.key, runId]);
+}
+function parentKey(run) {
+  const parentId = run.post?.parent_run_id;
+  if (parentId === void 0)
+    return void 0;
+  return runKey(run.lane, parentId);
+}
+function requeue(run) {
+  const sent = run.sending;
+  run.sending = void 0;
+  run.failedUploads += 1;
+  if (sent?.post !== void 0) {
+    run.post = mergeRun(sent.post, run.patch);
+    run.patch = void 0;
+  } else if (sent?.patch !== void 0 && run.post === void 0) {
+    run.patch = run.patch === void 0 ? sent.patch : mergeRun(sent.patch, run.patch);
+  }
+  run.lane.ready.add(run);
+}
+function startSending(run) {
+  const { post: unsentPost, patch: unsentPatch } = run;
+  run.sending = unsentPost === void 0 ? { patch: unsentPatch } : { post: unsentPost };
+  run.post = void 0;
+  run.patch = void 0;
+  return {
+    submission: unsentPost === void 0 ? patchSubmission(unsentPatch) : postSubmission(unsentPost)
+  };
+}
+function retriedEnough(batch) {
+  return batch.some((run) => run.failedUploads >= UPLOAD_QUEUE_RETRIES_BEFORE_SPLIT);
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracer/upload-queue/upload-queue.js
+function createUploadQueue(log, policy = UPLOAD_QUEUE_POLICY) {
+  const lanesByWriter = /* @__PURE__ */ new Map();
+  const lanes = [];
+  const runs = /* @__PURE__ */ new Map();
+  const waitingOnParent = /* @__PURE__ */ new Map();
+  const pendingBySession = /* @__PURE__ */ new Map();
+  let inFlight = 0;
+  let queuedBytes = 0;
+  let nextLane = 0;
+  let retryTimer;
+  function lanesFor(options) {
+    const key = JSON.stringify(options, sortedKeys);
+    const known = lanesByWriter.get(key);
+    if (known !== void 0)
+      return known;
+    let created = [];
+    try {
+      const writer = createLangSmithUploadWriter(options);
+      created = writer.destinations.map(({ id }, index) => ({
+        key: `${lanes.length + index}`,
+        writer,
+        destinationId: id,
+        ready: /* @__PURE__ */ new Set(),
+        failures: 0,
+        retryAt: 0
+      }));
+    } catch (error) {
+      log(fillTemplate(UPLOAD_QUEUE_WRITER_FAILED_LOG, { reason: describe(error) }));
+    }
+    lanesByWriter.set(key, created);
+    lanes.push(...created);
+    return created;
+  }
+  function track(sessionId, lane, runId) {
+    const key = runKey(lane, runId);
+    const known = runs.get(key);
+    if (known !== void 0)
+      return known;
+    const run = {
+      key,
+      runId,
+      sessionId,
+      lane,
+      sendAlone: false,
+      failedUploads: 0,
+      bytes: 0
+    };
+    runs.set(key, run);
+    pendingBySession.set(sessionId, (pendingBySession.get(sessionId) ?? 0) + 1);
+    return run;
+  }
+  function hold(run) {
+    const held = [run.post, run.patch, run.sending?.post, run.sending?.patch];
+    const bytes = Buffer.byteLength(JSON.stringify(held));
+    queuedBytes += bytes - run.bytes;
+    run.bytes = bytes;
+  }
+  function forget(run) {
+    runs.delete(run.key);
+    queuedBytes -= run.bytes;
+    const left = (pendingBySession.get(run.sessionId) ?? 1) - 1;
+    if (left === 0)
+      pendingBySession.delete(run.sessionId);
+    else
+      pendingBySession.set(run.sessionId, left);
+  }
+  function parentUnacknowledged(key) {
+    const parent = runs.get(key);
+    return parent?.post !== void 0 || parent?.sending?.post !== void 0;
+  }
+  function releaseChildren(run) {
+    for (const child of waitingOnParent.get(run.key) ?? [])
+      child.lane.ready.add(child);
+    waitingOnParent.delete(run.key);
+  }
+  function takeBatch(lane) {
+    const batch = [];
+    const inBatch = /* @__PURE__ */ new Set();
+    let bytes = 0;
+    for (const run of lane.ready) {
+      const parent = parentKey(run);
+      if (parent !== void 0 && !inBatch.has(parent) && parentUnacknowledged(parent)) {
+        lane.ready.delete(run);
+        const siblings = waitingOnParent.get(parent);
+        if (siblings === void 0)
+          waitingOnParent.set(parent, [run]);
+        else
+          siblings.push(run);
+        continue;
+      }
+      if (run.sendAlone && batch.length > 0)
+        continue;
+      if (batch.length > 0 && bytes + run.bytes > lane.writer.batchLimits.maxBytes)
+        break;
+      lane.ready.delete(run);
+      batch.push(run);
+      bytes += run.bytes;
+      inBatch.add(run.key);
+      if (run.sendAlone || batch.length >= lane.writer.batchLimits.maxRuns)
+        break;
+    }
+    return batch;
+  }
+  function acknowledge(run) {
+    const postedNow = run.sending?.post !== void 0;
+    run.sending = void 0;
+    hold(run);
+    if (run.post !== void 0 || run.patch !== void 0)
+      run.lane.ready.add(run);
+    else
+      forget(run);
+    if (postedNow)
+      releaseChildren(run);
+  }
+  function drop(run, line) {
+    log(line);
+    run.sending = void 0;
+    forget(run);
+    releaseChildren(run);
+  }
+  function backOff(lane, count, error) {
+    lane.failures += 1;
+    const delayMs = Math.min(policy.retryMaxMs, policy.retryBaseMs * 2 ** (lane.failures - 1));
+    lane.retryAt = Date.now() + delayMs;
+    log(fillTemplate(UPLOAD_QUEUE_RETRY_LOG, {
+      count,
+      destination: lane.destinationId,
+      delayMs,
+      reason: failureReason(error)
+    }));
+  }
+  async function send(lane, batch) {
+    const items = batch.map(startSending);
+    const error = await Promise.resolve().then(() => lane.writer.sendBatch(items, lane.destinationId)).then(() => void 0, (failure2) => failure2 ?? new Error());
+    inFlight -= 1;
+    const retryable = isRetryable(error) && !(error instanceof TypeError);
+    if (error === void 0) {
+      lane.failures = 0;
+      for (const run of batch)
+        acknowledge(run);
+    } else if (retryable && !retriedEnough(batch)) {
+      backOff(lane, batch.length, error);
+      for (const run of batch)
+        requeue(run);
+    } else if (batch.length > 1) {
+      for (const run of batch) {
+        run.sendAlone = true;
+        requeue(run);
+      }
+    } else {
+      for (const run of batch)
+        drop(run, retryable ? gaveUpLine(run, error) : rejectedLine(run, error));
+    }
+    flush();
+  }
+  function laneToServe(now) {
+    for (let step = 0; step < lanes.length; step += 1) {
+      const lane = lanes[(nextLane + step) % lanes.length];
+      if (lane.ready.size > 0 && lane.retryAt <= now) {
+        nextLane = (nextLane + step + 1) % lanes.length;
+        return lane;
+      }
+    }
+    return void 0;
+  }
+  function scheduleRetry(now) {
+    clearTimeout(retryTimer);
+    retryTimer = void 0;
+    let earliest = Infinity;
+    for (const lane of lanes) {
+      if (lane.ready.size > 0 && lane.retryAt > now)
+        earliest = Math.min(earliest, lane.retryAt);
+    }
+    if (earliest === Infinity)
+      return;
+    retryTimer = setTimeout(flush, earliest - now);
+    retryTimer.unref();
+  }
+  function flush() {
+    const now = Date.now();
+    while (inFlight < UPLOAD_QUEUE_MAX_REQUESTS_IN_FLIGHT) {
+      const lane = laneToServe(now);
+      if (lane === void 0)
+        break;
+      const batch = takeBatch(lane);
+      if (batch.length === 0)
+        continue;
+      inFlight += 1;
+      void send(lane, batch);
+    }
+    scheduleRetry(now);
+  }
+  function post(sessionId, options, run) {
+    if (run.tracingMode === "off")
+      return;
+    for (const lane of lanesFor(options)) {
+      const queued = track(sessionId, lane, run.id);
+      if (queued.post !== void 0 || queued.sending?.post !== void 0)
+        continue;
+      queued.post = mergeRun(mergeRun(run, queued.sending?.patch), queued.patch);
+      queued.patch = void 0;
+      hold(queued);
+      if (queued.sending === void 0)
+        lane.ready.add(queued);
+    }
+  }
+  function patch(sessionId, options, update) {
+    if (update.tracingMode === "off")
+      return;
+    for (const lane of lanesFor(options)) {
+      const queued = track(sessionId, lane, update.id);
+      if (queued.post !== void 0) {
+        queued.post = mergeRun(queued.post, update);
+        hold(queued);
+        continue;
+      }
+      queued.patch = queued.patch === void 0 ? update : mergeRun(queued.patch, update);
+      hold(queued);
+      if (queued.sending === void 0)
+        lane.ready.add(queued);
+    }
+  }
+  return {
+    post,
+    patch,
+    pendingFor: (sessionId) => pendingBySession.get(sessionId) ?? 0,
+    idle: () => runs.size === 0,
+    full: () => queuedBytes >= MAX_QUEUED_BYTES || runs.size >= MAX_QUEUED_RUNS,
+    flush
+  };
+}
+function rejectedLine(run, error) {
+  const { reason, status } = rejection(error);
+  return fillTemplate(UPLOAD_QUEUE_DROPPED_LOG, {
+    runId: run.runId,
+    sessionId: run.sessionId,
+    destination: run.lane.destinationId,
+    reason,
+    hint: authHint(status)
+  });
+}
+function gaveUpLine(run, error) {
+  return fillTemplate(UPLOAD_QUEUE_GAVE_UP_LOG, {
+    runId: run.runId,
+    sessionId: run.sessionId,
+    destination: run.lane.destinationId,
+    reason: failureReason(error)
+  });
+}
+function failureReason(error) {
+  const cause = error instanceof Error && error.cause !== void 0 ? error.cause : error;
+  const status = failureStatus(cause);
+  return status === void 0 ? describe(cause) : `${describe(cause)} (HTTP ${status})`;
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracer/worker/worker.js
+import { appendFileSync, existsSync as existsSync6, mkdirSync as mkdirSync7, statSync as statSync7, truncateSync, watch } from "node:fs";
+import { basename as basename5 } from "node:path";
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracer/worker/lock.js
+import { linkSync, readFileSync as readFileSync10, statSync as statSync4, utimesSync, writeFileSync as writeFileSync4 } from "node:fs";
+import { uptime } from "node:os";
+import { setTimeout as delay6 } from "node:timers/promises";
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/utils/files/remove.js
+import { unlinkSync as unlinkSync3 } from "node:fs";
+function removeFile2(path3) {
+  try {
+    unlinkSync3(path3);
+  } catch (error) {
+    ifMissing(void 0)(error);
+  }
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracer/worker/lock.js
+function createLock(lock, version) {
+  const temporary = `${lock}${LOCK_TEMPORARY_SUFFIX}${process.pid}`;
+  const holder = { pid: process.pid, version };
+  writeFileSync4(temporary, JSON.stringify(holder));
+  try {
+    linkSync(temporary, lock);
+    return true;
+  } catch (error) {
+    if (errorCode(error) === FILE_EXISTS_CODE)
+      return false;
+    throw error;
+  } finally {
+    removeFile2(temporary);
+  }
+}
+function lockOwner2(lock) {
+  try {
+    return readFileSync10(lock, "utf8");
+  } catch (error) {
+    if (errorCode(error) === FILE_MISSING_CODE)
+      return void 0;
+    throw error;
+  }
+}
+function parseHolder(owner) {
+  try {
+    const { pid, version } = JSON.parse(owner);
+    if (typeof pid !== "number" || !Number.isSafeInteger(pid) || pid <= 0)
+      return void 0;
+    return { pid, version: typeof version === "string" ? version : "" };
+  } catch {
+    return void 0;
+  }
+}
+function refreshedBeforeBoot(lock) {
+  const refreshedAt = statSync4(lock, { throwIfNoEntry: false })?.mtimeMs;
+  const bootedAt = Date.now() - uptime() * 1e3;
+  return refreshedAt !== void 0 && refreshedAt < bootedAt - BOOT_TIME_SLACK_MS;
+}
+function ownerIsAlive(lock, owner) {
+  const holder = parseHolder(owner);
+  return holder !== void 0 && !refreshedBeforeBoot(lock) && processIsAlive(holder.pid) !== false;
+}
+function refreshLock(lock) {
+  const now = /* @__PURE__ */ new Date();
+  utimesSync(lock, now, now);
+}
+function claimTakeover(takeover, version) {
+  if (createLock(takeover, version))
+    return true;
+  const claimed = statSync4(takeover, { throwIfNoEntry: false });
+  if (claimed === void 0 || Date.now() - claimed.mtimeMs < LOCK_TAKEOVER_STALE_MS)
+    return false;
+  removeFile2(takeover);
+  return createLock(takeover, version);
+}
+function takeOverDeadLock(lock, deadOwner, version) {
+  const takeover = `${lock}${LOCK_TAKEOVER_SUFFIX}`;
+  if (!claimTakeover(takeover, version))
+    return false;
+  try {
+    if (lockOwner2(lock) === deadOwner)
+      removeFile2(lock);
+    return createLock(lock, version);
+  } finally {
+    removeFile2(takeover);
+  }
+}
+function takeLock(lock, version) {
+  for (let attempt = 0; attempt < LOCK_ATTEMPTS; attempt++) {
+    if (createLock(lock, version))
+      return true;
+    const owner = lockOwner2(lock);
+    if (owner === void 0)
+      continue;
+    if (ownerIsAlive(lock, owner))
+      return false;
+    return takeOverDeadLock(lock, owner, version);
+  }
+  return false;
+}
+function liveLockHolder(lock) {
+  const owner = lockOwner2(lock);
+  return owner !== void 0 && ownerIsAlive(lock, owner) ? parseHolder(owner) : void 0;
+}
+var isNewerVersion = (candidate, current) => candidate.localeCompare(current, void 0, { numeric: true }) > 0;
+async function takeLockFromOlder(lock, version) {
+  const deadline = Date.now() + HANDOFF_WAIT_MS;
+  while (!takeLock(lock, version)) {
+    const holder = liveLockHolder(lock);
+    if (holder !== void 0 && !isNewerVersion(version, holder.version))
+      return false;
+    if (Date.now() >= deadline)
+      return false;
+    await delay6(TICK_MS);
+  }
+  return true;
+}
+function releaseLock(lock) {
+  const owner = lockOwner2(lock);
+  if (owner !== void 0 && parseHolder(owner)?.pid === process.pid)
+    removeFile2(lock);
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracer/notes/notes.js
+import { closeSync as closeSync4, fstatSync as fstatSync2, openSync as openSync4, readdirSync as readdirSync3, renameSync as renameSync5, statSync as statSync5 } from "node:fs";
+import { basename as basename4, dirname as dirname11, join as join23 } from "node:path";
+var NotesFollower = class {
+  notes;
+  receive;
+  base = 0;
+  offset = 0;
+  rotated = [];
+  settled = [];
+  constructor(notes, receive) {
+    this.notes = notes;
+    this.receive = receive;
+  }
+  readFrom(path3, offset) {
+    let file;
+    try {
+      file = openSync4(path3, "r");
+    } catch (error) {
+      if (errorCode(error) === FILE_MISSING_CODE)
+        return { offset, size: 0 };
+      throw error;
+    }
+    try {
+      const size = fstatSync2(file).size;
+      const end = scanLines(file, offset, size, (line) => {
+        if (line.length > 0)
+          this.receive(line.toString("utf8"));
+        return false;
+      });
+      return { offset: end, size };
+    } finally {
+      closeSync4(file);
+    }
+  }
+  leftovers() {
+    const folder = dirname11(this.notes);
+    const prefix = `${basename4(this.notes)}${ROTATED_NOTES_SUFFIX}`;
+    return readdirSync3(folder).filter((name) => name.startsWith(prefix)).flatMap((name) => {
+      const match = ROTATED_NOTES_NAME.exec(name);
+      if (match === null)
+        return [];
+      return [{ path: join23(folder, name), base: Number(match[1]), nextBase: Number(match[2]) }];
+    }).toSorted((left, right) => left.base - right.base);
+  }
+  resume(bookmark) {
+    const position = bookmark.base + bookmark.offset;
+    this.base = bookmark.base;
+    for (const leftover of this.leftovers()) {
+      this.readFrom(leftover.path, Math.max(0, Math.min(position, leftover.nextBase) - leftover.base));
+      this.settled.push(leftover.path);
+      this.base = Math.max(this.base, leftover.nextBase);
+    }
+    this.offset = Math.max(0, position - this.base);
+  }
+  take() {
+    this.settle();
+    const read = this.readFrom(this.notes, this.offset);
+    if (read.size < this.offset) {
+      this.base += this.offset;
+      this.offset = 0;
+      return;
+    }
+    this.offset = read.offset;
+    if (this.offset >= NOTES_ROTATE_BYTES && read.size === this.offset)
+      this.rotate();
+  }
+  rotate() {
+    const nextBase = this.base + this.offset;
+    const path3 = `${this.notes}${ROTATED_NOTES_SUFFIX}${this.base}-${nextBase}`;
+    renameSync5(this.notes, path3);
+    this.rotated.push({ path: path3, offset: this.offset, rotatedAt: Date.now() });
+    this.base = nextBase;
+    this.offset = 0;
+  }
+  settle() {
+    for (let next = this.rotated[0]; next !== void 0 && Date.now() - next.rotatedAt >= ROTATED_NOTES_SETTLE_MS; next = this.rotated[0]) {
+      this.readFrom(next.path, next.offset);
+      this.settled.push(next.path);
+      this.rotated.shift();
+    }
+  }
+  removeSettled() {
+    for (const path3 of this.settled.splice(0))
+      removeFile2(path3);
+  }
+  bookmark() {
+    return { base: this.base, offset: this.offset };
+  }
+  rotating() {
+    return this.rotated.length > 0;
+  }
+  unread() {
+    const size = statSync5(this.notes, { throwIfNoEntry: false })?.size ?? 0;
+    return this.rotating() || size > this.offset;
+  }
+};
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracer/worker/session.js
+import { statSync as statSync6 } from "node:fs";
+var fileSize = (path3) => statSync6(path3, { throwIfNoEntry: false })?.size ?? 0;
+function sessionTranscripts(session) {
+  return [.../* @__PURE__ */ new Set([...Object.keys(session.bookmarks), ...session.builder.transcripts()])];
+}
+function addKnownTranscripts(session, sizes) {
+  for (const path3 of sessionTranscripts(session))
+    sizes[path3] ??= fileSize(path3);
+}
+function positionNote(session, note) {
+  const transcriptSizes = { ...note.transcriptSizes };
+  addKnownTranscripts(session, transcriptSizes);
+  return { ...note, transcriptSizes };
+}
+function noteReached(session, note) {
+  return Object.entries(note.transcriptSizes).every(([path3, size]) => (session.bookmarks[path3]?.offset ?? 0) >= size);
+}
+function deliverReadyNotes(session, log) {
+  let delivered = false;
+  for (let note = session.pendingNotes[0]; note !== void 0; note = session.pendingNotes[0]) {
+    addKnownTranscripts(session, note.transcriptSizes);
+    if (!noteReached(session, note))
+      break;
+    session.pendingNotes.shift();
+    delivered = true;
+    if (note.event === SESSION_END_EVENT)
+      session.ended = true;
+    session.writer = note.writer;
+    try {
+      session.builder.receiveNote(note);
+    } catch (error) {
+      log(`could not apply ${note.event} for ${session.sessionId}: ${describe(error)}`);
+    }
+  }
+  return delivered;
+}
+function readLimit(session, path3) {
+  return session.pendingNotes[0]?.transcriptSizes[path3] ?? Infinity;
+}
+function reachNoteAt(session, path3, offset) {
+  const sizes = session.pendingNotes[0]?.transcriptSizes;
+  const size = sizes?.[path3];
+  if (sizes !== void 0 && size !== void 0 && size > offset)
+    sizes[path3] = offset;
+}
+function deliverLine(session, bookmark, read, log) {
+  try {
+    session.builder.readLine(bookmark.path, read.line);
+  } catch (error) {
+    log(`could not trace a line in ${bookmark.path}: ${describe(error)}`);
+  }
+  bookmark.offset = read.end;
+  const id = session.builder.lineId(read.line);
+  if (id !== void 0)
+    bookmark.lastLineId = id;
+}
+function moveBookmark(bookmark, to) {
+  bookmark.offset = to.offset;
+  if (to.lastLineId === void 0)
+    delete bookmark.lastLineId;
+  else
+    bookmark.lastLineId = to.lastLineId;
+}
+function readTranscript(session, path3, readNewLines2, log) {
+  const bookmark = session.bookmarks[path3] ??= { path: path3, offset: 0 };
+  const readFrom = { ...bookmark };
+  const lines = readNewLines2(bookmark, session.builder.lineId, log);
+  const readTo = { ...bookmark };
+  moveBookmark(bookmark, readFrom);
+  let advanced = false;
+  for (const read of lines) {
+    if (read.end > readLimit(session, path3)) {
+      reachNoteAt(session, path3, bookmark.offset);
+      deliverReadyNotes(session, log);
+      if (read.end > readLimit(session, path3))
+        return advanced;
+    }
+    deliverLine(session, bookmark, read, log);
+    advanced = true;
+  }
+  if (readTo.offset > bookmark.offset)
+    moveBookmark(bookmark, readTo);
+  return advanced;
+}
+function settleUnreachableNote(session) {
+  const sizes = session.pendingNotes[0]?.transcriptSizes ?? {};
+  let settled = false;
+  for (const [path3, size] of Object.entries(sizes)) {
+    const offset = session.bookmarks[path3]?.offset ?? 0;
+    if (offset >= size || fileSize(path3) >= size)
+      continue;
+    sizes[path3] = offset;
+    settled = true;
+  }
+  return settled;
+}
+function readPass(session, readNewLines2, log, paused, takeNotes) {
+  let progressed = false;
+  for (; ; ) {
+    if (paused())
+      return progressed;
+    takeNotes();
+    let advanced = deliverReadyNotes(session, log);
+    for (const path3 of sessionTranscripts(session))
+      advanced = readTranscript(session, path3, readNewLines2, log) || advanced;
+    if (!advanced)
+      advanced = settleUnreachableNote(session);
+    if (!advanced)
+      return progressed;
+    progressed = true;
+  }
+}
+function snapshotOf({ builder, ...saved }) {
+  return { ...saved, builderState: builder.state() };
+}
+var isIdle = (session) => session.pendingNotes.length === 0 && !session.builder.turnOpen();
+var canForget = (session) => session.ended && session.pendingNotes.length === 0 || Date.now() - session.lastNoteAt >= QUIET_SESSION_FORGET_MS;
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracer/worker/worker.js
+var TracerWorker = class {
+  options;
+  sessions = /* @__PURE__ */ new Map();
+  writersWithKeys = /* @__PURE__ */ new WeakMap();
+  scheduled = /* @__PURE__ */ new Set();
+  waitingForUploads = /* @__PURE__ */ new Set();
+  queue;
+  notes;
+  saved = { version: SNAPSHOT_VERSION, sessions: {} };
+  unsaved = false;
+  lastActivity = Date.now();
+  stopRequested = false;
+  ticker;
+  watcher;
+  stop = () => void 0;
+  stopped = new Promise((resolve13) => this.stop = resolve13);
+  constructor(options) {
+    this.options = options;
+    this.queue = options.createQueue(this.log);
+    this.notes = new NotesFollower(options.paths.notes, (line) => this.receiveLine(line));
+  }
+  log = (line) => {
+    try {
+      appendFileSync(this.options.paths.log, `${(/* @__PURE__ */ new Date()).toISOString()} ${line}
+`);
+    } catch {
+    }
+  };
+  attempt(failure2, action) {
+    try {
+      action();
+    } catch (error) {
+      this.log(`${failure2}: ${describe(error)}`);
+    }
+  }
+  start() {
+    this.attempt("could not trim the log", () => {
+      const size = statSync7(this.options.paths.log, { throwIfNoEntry: false })?.size ?? 0;
+      if (size > WORKER_LOG_MAX_BYTES)
+        truncateSync(this.options.paths.log);
+    });
+    this.log(`${WORKER_STARTED_LOG} ${process.pid}`);
+    this.attempt("could not upgrade older state", () => this.options.upgradeState(this.log));
+    this.attempt("could not load the snapshot", () => {
+      this.saved = this.options.snapshots.load() ?? this.saved;
+    });
+    for (const snapshot of Object.values(this.saved.sessions)) {
+      this.sessions.set(snapshot.sessionId, this.createSession(snapshot));
+      this.scheduleRead(snapshot.sessionId);
+    }
+    this.notes.resume(this.saved.notes ?? UNREAD_NOTES);
+    this.takeNotes();
+    const notesName = basename5(this.options.paths.notes);
+    this.watcher = watch(this.options.paths.folder, (_event, name) => {
+      if (name === null || name === notesName)
+        this.takeNotes();
+    });
+    this.watcher.on("error", (error) => this.log(`stopped watching notes: ${describe(error)}`));
+    this.ticker = setInterval(() => this.tick(), TICK_MS);
+  }
+  withKeys(writer) {
+    const known = this.writersWithKeys.get(writer);
+    if (known !== void 0)
+      return known;
+    const keyed = withCredentials(writer, this.options.credentials);
+    this.writersWithKeys.set(writer, keyed);
+    return keyed;
+  }
+  createSession({ builderState, ...saved }) {
+    const session = {
+      ...saved,
+      lastNoteAt: saved.lastNoteAt ?? Date.now(),
+      builder: this.options.createBuilder({
+        sessionId: saved.sessionId,
+        savedState: builderState,
+        tracingMode: saved.tracingMode,
+        sink: {
+          post: (run) => this.queue.post(session.sessionId, this.withKeys(session.writer), run),
+          patch: (patch) => this.queue.patch(session.sessionId, this.withKeys(session.writer), patch)
+        }
+      })
+    };
+    return session;
+  }
+  receive(note) {
+    this.lastActivity = Date.now();
+    const parked = this.saved.parked?.[note.sessionId];
+    delete this.saved.parked?.[note.sessionId];
+    const session = this.sessions.get(note.sessionId) ?? this.createSession({
+      sessionId: note.sessionId,
+      integration: note.integration,
+      writer: note.writer,
+      tracingMode: note.tracingMode,
+      bookmarks: parked ?? {},
+      pendingNotes: [],
+      builderState: void 0,
+      ended: false
+    });
+    this.sessions.set(session.sessionId, session);
+    session.integration = note.integration;
+    session.ended = false;
+    session.lastNoteAt = this.lastActivity;
+    if (note.transcriptPath !== void 0)
+      session.bookmarks[note.transcriptPath] ??= { path: note.transcriptPath, offset: 0 };
+    session.pendingNotes.push(positionNote(session, note));
+    this.scheduleRead(session.sessionId);
+  }
+  receiveLine(text2) {
+    this.unsaved = true;
+    try {
+      const note = JSON.parse(text2);
+      if ("stopWorker" in note) {
+        this.log(`stopping for a newer worker ${note.version}`);
+        this.stopRequested = true;
+        return;
+      }
+      if (typeof note.sessionId !== "string")
+        throw new Error("the note has no session id");
+      this.receive(note);
+    } catch (error) {
+      this.log(`skipped a bad hook note: ${describe(error)}`);
+    }
+  }
+  scheduleRead(sessionId) {
+    if (this.scheduled.has(sessionId))
+      return;
+    this.scheduled.add(sessionId);
+    setTimeout(() => {
+      this.scheduled.delete(sessionId);
+      this.read(sessionId);
+    }, READ_DEBOUNCE_MS);
+  }
+  read(sessionId) {
+    const session = this.sessions.get(sessionId);
+    if (session === void 0)
+      return;
+    this.attempt(`read failed for ${sessionId}`, () => {
+      const paused = () => this.queue.full();
+      if (readPass(session, this.options.readNewLines, this.log, paused, () => this.takeNotes())) {
+        this.lastActivity = Date.now();
+        this.unsaved = true;
+      }
+      if (this.queue.full())
+        this.waitingForUploads.add(sessionId);
+      this.queue.flush();
+    });
+  }
+  takeNotes() {
+    this.attempt("could not take the notes", () => this.notes.take());
+  }
+  saveSnapshot() {
+    if (!this.unsaved || this.notes.rotating())
+      return;
+    const sessions = [...this.sessions.values()];
+    if (sessions.some((session) => this.queue.pendingFor(session.sessionId) > 0))
+      return;
+    const parked = { ...this.saved.parked };
+    for (const session of sessions) {
+      if (!canForget(session))
+        continue;
+      parked[session.sessionId] = session.bookmarks;
+      this.sessions.delete(session.sessionId);
+    }
+    for (const [sessionId, bookmarks] of Object.entries(parked))
+      if (Object.values(bookmarks).every((bookmark) => !existsSync6(bookmark.path)))
+        delete parked[sessionId];
+    this.saved = {
+      version: SNAPSHOT_VERSION,
+      sessions: Object.fromEntries([...this.sessions.values()].map((s) => [s.sessionId, snapshotOf(s)])),
+      notes: this.notes.bookmark(),
+      parked
+    };
+    this.unsaved = false;
+    this.attempt("could not save the snapshot", () => {
+      this.options.snapshots.save(this.saved);
+      this.notes.removeSettled();
+    });
+  }
+  shouldExit() {
+    const busy = this.scheduled.size > 0 || this.waitingForUploads.size > 0 || this.notes.rotating() || !this.queue.idle();
+    if (busy)
+      return false;
+    const quiet = Date.now() - this.lastActivity;
+    return this.stopRequested || quiet >= ABANDONED_EXIT_MS || quiet >= IDLE_EXIT_MS && !this.notes.unread() && [...this.sessions.values()].every(isIdle);
+  }
+  resumeReadsAfterUploads() {
+    if (this.queue.full())
+      return;
+    for (const sessionId of this.waitingForUploads)
+      this.scheduleRead(sessionId);
+    this.waitingForUploads.clear();
+  }
+  tick() {
+    this.attempt("could not refresh the lock", () => refreshLock(this.options.paths.lock));
+    this.takeNotes();
+    this.queue.flush();
+    this.resumeReadsAfterUploads();
+    this.saveSnapshot();
+    if (this.shouldExit())
+      this.exit();
+    else
+      for (const sessionId of this.sessions.keys())
+        this.scheduleRead(sessionId);
+  }
+  exit() {
+    const { lock } = this.options.paths;
+    this.unsaved = true;
+    this.saveSnapshot();
+    releaseLock(lock);
+    if (!this.stopRequested && this.notes.unread() && takeLock(lock, this.options.version)) {
+      this.log(`${WORKER_RESUMED_LOG} ${process.pid}`);
+      return;
+    }
+    clearInterval(this.ticker);
+    this.watcher?.close();
+    this.log(`${WORKER_STOPPED_LOG} ${process.pid}`);
+    this.stop();
+  }
+};
+async function runWorker(options) {
+  mkdirSync7(options.paths.folder, { recursive: true, mode: TRACER_FOLDER_MODE });
+  if (!await takeLockFromOlder(options.paths.lock, options.version))
+    return;
+  const worker = new TracerWorker(options);
+  const stopped = worker.stopped;
+  try {
+    worker.start();
+  } catch (error) {
+    worker.log(`worker failed to start: ${describe(error)}`);
+    releaseLock(options.paths.lock);
+    return;
+  }
+  await stopped;
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracer/start.js
+function startTracerWorker(options) {
+  const paths = tracerPaths(options.agentStateFolder);
+  let upgrading = Promise.resolve();
+  return runWorker({
+    paths,
+    credentials: options.credentials,
+    version: options.version,
+    createBuilder: options.createBuilder,
+    createQueue: (log) => createUploadQueue(log),
+    readNewLines: (bookmark, lineId, log) => {
+      const read = readNewLines(bookmark, lineId);
+      for (const notice of read.notices)
+        log(notice);
+      return read.lines;
+    },
+    snapshots: {
+      load: () => loadSnapshot(paths.snapshot).snapshot,
+      save: (snapshot) => writeSnapshot(paths.snapshot, snapshot)
+    },
+    upgradeState: (log) => {
+      upgrading = upgradeLegacyState(options, log);
+    }
+  }).then(() => upgrading);
+}
+
+// node_modules/.pnpm/@langchain+plugins-base@https+++codeload.github.com+langchain-ai+langsmith-plugins-base_0a8bc31e3ebad63858a6537b23bfdaec/node_modules/@langchain/plugins-base/dist/tracer/worker/hook.js
+import { appendFileSync as appendFileSync2, mkdirSync as mkdirSync8, statSync as statSync8 } from "node:fs";
+function positioned(note) {
+  const path3 = note.transcriptPath;
+  const size = path3 === void 0 ? void 0 : statSync8(path3, { throwIfNoEntry: false })?.size;
+  const transcriptSizes = path3 !== void 0 && size !== void 0 ? { [path3]: size } : {};
+  return { ...note, transcriptSizes };
+}
+function sendHookNote(note, options) {
+  const { paths, version, startWorker } = options;
+  try {
+    mkdirSync8(paths.folder, { recursive: true, mode: TRACER_FOLDER_MODE });
+    const line = JSON.stringify(positioned({ ...note, writer: withoutCredentials(note.writer) }));
+    appendFileSync2(paths.notes, `${line}
+`, { mode: NOTES_FILE_MODE });
+    const holder = liveLockHolder(paths.lock);
+    if (holder === void 0)
+      startWorker();
+    else if (isNewerVersion(version, holder.version)) {
+      const request = { stopWorker: true, version };
+      appendFileSync2(paths.notes, `${JSON.stringify(request)}
+`, { mode: NOTES_FILE_MODE });
+      startWorker();
+    }
+  } catch (error) {
+    process.stderr.write(`${HOOK_WARNING_PREFIX2}${describe(error)}
+`);
+  }
+}
+
+// dist/src/config.js
+import { homedir as homedir2 } from "node:os";
+import { join as join24 } from "node:path";
+function readSettings(env) {
+  const apiKey = env[API_KEY_ENV]?.trim();
+  if (!apiKey)
+    return void 0;
+  return {
+    apiKey,
+    apiUrl: env[API_URL_ENV]?.trim() || DEFAULT_API_URL2,
+    project: env[PROJECT_ENV]?.trim() || DEFAULT_PROJECT,
+    stateFolder: env[PLUGIN_DATA_ENV]?.trim() || join24(homedir2(), STATE_FOLDER_NAME)
+  };
+}
+function writerOptions(settings) {
+  return {
+    destinations: [
+      { apiKey: settings.apiKey, apiUrl: settings.apiUrl, projectName: settings.project }
+    ],
+    redact: true,
+    storageRoot: tracerPaths(settings.stateFolder).folder
+  };
+}
+
+// dist/src/utils/ids.js
+import { createHash as createHash8 } from "node:crypto";
+function stableRunId(time, ...identity) {
+  const stamp = new Date(time).getTime().toString(16).padStart(12, "0");
+  const hash = createHash8("sha256").update(JSON.stringify(identity)).digest("hex");
+  const variant = (8 + Number.parseInt(hash[3], 16) % 4).toString(16);
+  return `${stamp.slice(0, 8)}-${stamp.slice(8)}-7${hash.slice(0, 3)}-${variant}${hash.slice(4, 7)}-${hash.slice(7, 19)}`;
+}
+function dottedOrderSegment2(time, runId) {
+  return `${time.slice(0, -1)}000Z`.replace(/[-:.]/gu, "") + runId;
+}
+
+// dist/src/tracer-builder.js
+function restoredState(saved) {
+  const state = saved;
+  return { turnCount: state?.turnCount ?? 0, turns: state?.turns ?? {} };
+}
+function promptText(prompt) {
+  const trimmed = prompt?.trim();
+  if (!trimmed)
+    return void 0;
+  return CHAT_MESSAGE_PATTERN.exec(trimmed)?.[1]?.trim() ?? trimmed;
+}
+function toolError(response) {
+  const { success, error, output } = response ?? {};
+  if (error !== null && error !== void 0)
+    return String(error);
+  if (success === false)
+    return "tool call failed";
+  const exitCode = typeof output === "string" ? EXIT_CODE_PATTERN.exec(output)?.[1] : void 0;
+  return exitCode === void 0 || exitCode === "0" ? void 0 : `exit code ${exitCode}`;
+}
+function replyText(toolInput) {
+  const message = toolInput?.message;
+  return typeof message === "string" && message.trim() ? message : void 0;
+}
+var createTranscriptBuilder = (context) => {
+  const { sessionId, savedState, sink } = context;
+  const state = restoredState(savedState);
+  let mode = context.tracingMode ?? "full";
+  function metadata(turn, toolName) {
+    return {
+      integration: LS_INTEGRATION,
+      integrationVersion: PLUGIN_VERSION,
+      threadId: sessionId,
+      turnNumber: turn.turnNumber,
+      agentType: "root",
+      runType: toolName === void 0 ? "root" : "tool",
+      ...toolName === void 0 ? {} : { toolName }
+    };
+  }
+  function identity(run, turn) {
+    return {
+      id: run.id,
+      name: run.name,
+      run_type: run.runType,
+      trace_id: run.traceId,
+      dotted_order: run.dottedOrder,
+      ...run.parentId === void 0 ? {} : { parent_run_id: run.parentId },
+      metadata: metadata(turn, run.toolName),
+      tracingMode: mode
+    };
+  }
+  function closeRun(run, turn, end, content = {}) {
+    sink.patch({ ...identity(run, turn), end_time: end > run.start ? end : run.start, ...content });
+  }
+  function openTurn(key, time, prompt) {
+    const turnNumber = ++state.turnCount;
+    const id = stableRunId(time, sessionId, key, turnNumber);
+    const run = {
+      id,
+      traceId: id,
+      dottedOrder: dottedOrderSegment2(time, id),
+      name: TURN_RUN_NAME,
+      runType: "chain",
+      start: time
+    };
+    const turn = { run, turnNumber, tools: {}, replies: [] };
+    state.turns[key] = turn;
+    const messages = prompt === void 0 ? [] : [{ role: "user", content: prompt }];
+    sink.post({ ...identity(run, turn), start_time: time, inputs: { messages } });
+    return turn;
+  }
+  function openTool(turn, toolUseId, time, details) {
+    const id = stableRunId(time, sessionId, toolUseId);
+    const parent = turn.run;
+    const toolName = details.toolName ?? "tool";
+    const run = {
+      id,
+      traceId: parent.traceId,
+      dottedOrder: `${parent.dottedOrder}.${dottedOrderSegment2(time, id)}`,
+      parentId: parent.id,
+      name: toolName,
+      runType: "tool",
+      start: time,
+      toolName
+    };
+    turn.tools[toolUseId] = run;
+    sink.post({ ...identity(run, turn), start_time: time, inputs: { input: details.toolInput } });
+    return run;
+  }
+  function finishTool(turn, time, details) {
+    const toolUseId = details.toolUseId ?? `${details.toolName}:${time}`;
+    const run = turn.tools[toolUseId] ?? openTool(turn, toolUseId, time, details);
+    delete turn.tools[toolUseId];
+    const error = toolError(details.toolResponse);
+    closeRun(run, turn, time, {
+      outputs: { output: details.toolResponse },
+      ...error === void 0 ? {} : { error }
+    });
+    if (details.toolName === REPLY_TOOL_NAME) {
+      const reply = replyText(details.toolInput);
+      if (reply !== void 0)
+        turn.replies.push(reply);
+    }
+  }
+  function finishTurn(key, time, lastMessage) {
+    const turn = state.turns[key];
+    if (turn === void 0)
+      return;
+    for (const tool of Object.values(turn.tools))
+      closeRun(tool, turn, time);
+    const reply = lastMessage?.trim() || turn.replies.join("\n\n");
+    const messages = reply ? [{ role: "assistant", content: reply }] : [];
+    closeRun(turn.run, turn, time, { outputs: { messages } });
+    delete state.turns[key];
+  }
+  function receiveNote(note) {
+    if (note.tracingMode !== void 0)
+      mode = note.tracingMode;
+    const details = note.details ?? {};
+    const time = new Date(details.time).toISOString();
+    const key = details.promptId ?? sessionId;
+    const turn = () => state.turns[key] ?? openTurn(key, time, void 0);
+    switch (note.event) {
+      case "UserPromptSubmit":
+        if (state.turns[key] === void 0)
+          openTurn(key, time, promptText(details.prompt));
+        return;
+      case "PreToolUse":
+        if (details.toolUseId !== void 0)
+          openTool(turn(), details.toolUseId, time, details);
+        return;
+      case "PostToolUse":
+        finishTool(turn(), time, details);
+        return;
+      case "Stop":
+        finishTurn(key, time, details.lastAssistantMessage);
+        return;
+      case "SessionEnd":
+        for (const openKey of Object.keys(state.turns))
+          finishTurn(openKey, time, void 0);
+        return;
+    }
+  }
+  return {
+    lineId: () => void 0,
+    readLine: () => void 0,
+    receiveNote,
+    transcripts: () => [],
+    turnOpen: () => false,
+    state: () => state
+  };
+};
+
+// dist/src/tracer-hooks.js
+function noteDetails(input) {
+  return {
+    time: Date.now(),
+    promptId: input.prompt_id,
+    prompt: input.prompt,
+    toolName: input.tool_name,
+    toolInput: input.tool_input,
+    toolUseId: input.tool_use_id,
+    toolResponse: input.tool_response,
+    lastAssistantMessage: input.last_assistant_message
+  };
+}
+async function sendNote(event) {
+  const input = JSON.parse(await text(process.stdin));
+  const settings = readSettings(process.env);
+  if (settings === void 0 || !input.session_id)
+    return;
+  const paths = tracerPaths(settings.stateFolder);
+  let launch;
+  sendHookNote({
+    integration: LS_INTEGRATION,
+    event,
+    sessionId: input.session_id,
+    details: { ...noteDetails(input) },
+    writer: writerOptions(settings)
+  }, {
+    paths,
+    version: PLUGIN_VERSION,
+    startWorker: () => {
+      launch = launchDetachedWorker([WORKER_ARG], { storageRoot: paths.folder }).catch((error) => {
+        process.stderr.write(`${HOOK_WARNING_PREFIX}could not start the worker: ${error}
+`);
+      });
+    }
+  });
+  await launch;
+}
+var NOTE_HANDLERS = Object.fromEntries(HOOK_EVENTS.map((event) => [event, () => sendNote(event)]));
+async function runTracerWorker() {
+  const settings = readSettings(process.env);
+  if (settings === void 0)
+    return;
+  await startTracerWorker({
+    agentStateFolder: settings.stateFolder,
+    integration: LS_INTEGRATION,
+    version: PLUGIN_VERSION,
+    credentials: writerOptions(settings),
+    createBuilder: createTranscriptBuilder,
+    readLegacySessions: () => []
+  });
+}
+
 // dist/src/hooks/dispatch.js
-var HOOKS = Object.fromEntries(HOOK_EVENTS.map((event) => [event, async () => {
-}]));
 void dispatchHookCommand(process.argv.slice(2), {
   usage: USAGE,
   version: PLUGIN_VERSION,
-  hooks: HOOKS,
+  hooks: NOTE_HANDLERS,
+  worker: { command: WORKER_ARG, run: () => runTracerWorker() },
   onHookError: (name, error) => {
     process.stderr.write(`${HOOK_WARNING_PREFIX}${name} hook failed: ${error}
 `);
