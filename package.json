@@ -1,0 +1,36 @@
+{
+  "name": "@langchain/langsmith-devin-plugins",
+  "version": "0.1.0",
+  "description": "Devin plugin for LangSmith tracing",
+  "type": "module",
+  "scripts": {
+    "build": "tsc && pnpm bundle",
+    "build:binary": "langsmith-plugin-binary build",
+    "sign:binary": "langsmith-plugin-binary sign",
+    "bundle": "node esbuild.config.mjs",
+    "format": "oxfmt --write",
+    "test": "vitest run --exclude test/binary.test.ts",
+    "test:binary": "vitest run test/binary.test.ts",
+    "lint": "oxlint",
+    "clean": "rm -rf bin dist bundle"
+  },
+  "devDependencies": {
+    "@langchain/plugins-base": "github:langchain-ai/langsmith-plugins-base#40604caca7d403bae17b00cd84e34f7eb6c6ec97",
+    "@types/node": "^26.6.4",
+    "esbuild": "^0.28.2",
+    "oxfmt": "^0.71.0",
+    "oxlint": "^1.86.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.3"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "packageManager": "pnpm@10.33.0+sha512.10568bb4a6afb58c9eb3630da90cc9516417abebd3fabbe6739f0ae795728da1491e9db5a544c76ad8eb7570f5c4bb3d6c637b2cb41bfdcdb47fa823c8649319",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@langchain/plugins-base",
+      "esbuild"
+    ]
+  }
+}
