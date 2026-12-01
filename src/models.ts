@@ -24,7 +24,7 @@ export interface Settings {
   stateFolder: string;
 }
 
-export interface NoteDetails {
+export type NoteDetails = {
   time: number;
   promptId?: string | undefined;
   prompt?: string | undefined;
@@ -33,7 +33,7 @@ export interface NoteDetails {
   toolUseId?: string | undefined;
   toolResponse?: unknown;
   lastAssistantMessage?: string | undefined;
-}
+};
 
 export interface RunPlace {
   id: string;

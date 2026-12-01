@@ -25,5 +25,5 @@ export const TURN_RUN_NAME = "Devin";
 export const REPLY_TOOL_NAME = "message_user";
 export const CHAT_MESSAGE_PATTERN =
   /^<received_chat_message\b[^>]*>([\s\S]*)<\/received_chat_message>$/u;
-export const EXIT_CODE_PATTERN = /\nExit code: (-?\d+)\s*$/u;
+export const EXIT_CODE_PATTERN = /(?:^|\n)Exit code: (-?\d+)\s*$/u;
 export const HOOK_WARNING_PREFIX = "langsmith-devin: ";

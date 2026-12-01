@@ -62,15 +62,28 @@ describe("turning Devin hook notes into runs", () => {
     expect(patches.every((patch) => patch.error === undefined)).toBe(true);
   });
 
-  it("marks a shell command that exited with an error as failed", () => {
-    const { patches, send } = recorder();
-    for (const [event, details] of toolCall(
-      "exec",
-      { command: "ls /missing" },
+  it.each([
+    [
       { success: true, output: "ls: /missing: No such file\n\nExit code: 2", error: null },
-    ))
+      "exit code 2",
+    ],
+    [{ success: true, output: "Exit code: 1" }, "exit code 1"],
+    [{ success: false }, "tool call failed"],
+    [{ success: true, error: "timed out" }, "timed out"],
+  ])("marks a failed tool call as an error (%j)", (response, error) => {
+    const { patches, send } = recorder();
+    for (const [event, details] of toolCall("exec", { command: "ls /missing" }, response))
       send(event, details);
-    expect(patches[0]?.error).toBe("exit code 2");
+    expect(patches[0]?.error).toBe(error);
+  });
+
+  it("keeps each prompt's turn apart within one session", () => {
+    const { posts, patches, send } = recorder();
+    send("UserPromptSubmit", { prompt: "first" });
+    send("UserPromptSubmit", { prompt: "second", promptId: "prompt-2" });
+    send("Stop", { lastAssistantMessage: "first done" });
+    expect(posts).toHaveLength(2);
+    expect(patches).toEqual([expect.objectContaining({ id: posts[0]?.id })]);
   });
 
   it("opens a turn for tools that arrive before any prompt", () => {

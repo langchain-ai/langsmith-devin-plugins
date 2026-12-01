@@ -36,7 +36,7 @@ async function sendNote(event: HookEvent): Promise<void> {
       integration: LS_INTEGRATION,
       event,
       sessionId: input.session_id,
-      details: { ...noteDetails(input) },
+      details: noteDetails(input),
       writer: writerOptions(settings),
     },
     {

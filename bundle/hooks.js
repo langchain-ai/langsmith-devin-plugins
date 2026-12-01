@@ -21566,7 +21566,7 @@ var STATE_FOLDER_NAME = ".langsmith-devin";
 var TURN_RUN_NAME = "Devin";
 var REPLY_TOOL_NAME = "message_user";
 var CHAT_MESSAGE_PATTERN = /^<received_chat_message\b[^>]*>([\s\S]*)<\/received_chat_message>$/u;
-var EXIT_CODE_PATTERN = /\nExit code: (-?\d+)\s*$/u;
+var EXIT_CODE_PATTERN = /(?:^|\n)Exit code: (-?\d+)\s*$/u;
 var HOOK_WARNING_PREFIX = "langsmith-devin: ";
 
 // dist/src/tracer-hooks.js
@@ -23204,7 +23204,7 @@ async function sendNote(event) {
     integration: LS_INTEGRATION,
     event,
     sessionId: input.session_id,
-    details: { ...noteDetails(input) },
+    details: noteDetails(input),
     writer: writerOptions(settings)
   }, {
     paths,
