@@ -92,6 +92,24 @@ describe("turning Devin's event log into runs", () => {
     ]);
   });
 
+  it("leaves a turn that started after the stop open until its own stop", () => {
+    const { posts, patches, note, event, stop } = feed();
+    event("initial_user_message", { message: "first" });
+    note("Stop");
+    event("user_message", { message: "second" });
+    note("DevinEventsSynced", { time: START + 10_000 });
+    event("devin_message", { message: "reply two" });
+    stop();
+    expect(posts.map((run) => run.inputs)).toEqual([
+      { messages: [{ role: "user", content: "first" }] },
+      { messages: [{ role: "user", content: "second" }] },
+    ]);
+    expect(patches.at(-1)).toMatchObject({
+      id: posts[1]?.id,
+      outputs: { messages: [{ role: "assistant", content: "reply two" }] },
+    });
+  });
+
   it("ignores hook tool calls, since the events already carry them", () => {
     const { posts, note } = feed();
     note("PreToolUse", { toolName: "exec", toolUseId: "t1", toolInput: { command: "ls" } });

@@ -38,6 +38,10 @@ function noteDetails(input: DevinHookInput): NoteDetails {
   };
 }
 
+export function noteEvent(event: HookEvent, settings: Settings): string {
+  return event === "SessionEnd" && settings.devin !== undefined ? "Stop" : event;
+}
+
 async function sendNote(event: HookEvent): Promise<void> {
   const input = JSON.parse(await text(process.stdin)) as DevinHookInput;
   const settings = readSettings(process.env);
@@ -47,7 +51,7 @@ async function sendNote(event: HookEvent): Promise<void> {
   sendHookNote(
     {
       integration: LS_INTEGRATION,
-      event,
+      event: noteEvent(event, settings),
       sessionId: input.session_id,
       details: noteDetails(input),
       writer: writerOptions(settings),

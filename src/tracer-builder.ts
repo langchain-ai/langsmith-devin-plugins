@@ -220,10 +220,11 @@ export function createTranscriptBuilder(
     );
   }
 
-  function closeEventTurn() {
+  function closeEventTurn(startedBy?: number) {
     const events = state.events;
     const turn = events?.turnKey === undefined ? undefined : state.turns[events.turnKey];
     if (events?.turnKey === undefined || turn === undefined) return;
+    if (startedBy !== undefined && Date.parse(turn.run.start) > startedBy) return;
     const end = events.lastAt ?? turn.run.start;
     finishModelStep(turn, end);
     finishTurn(events.turnKey, end, undefined);
@@ -279,11 +280,11 @@ export function createTranscriptBuilder(
   function receiveFeedNote(event: string, details: NoteDetails, time: string) {
     const events = (state.events ??= {});
     if (event === EVENT_NOTE && details.event !== undefined) receiveEvent(details.event, time);
-    else if (event === "Stop" || event === "SessionEnd") events.stopAt = details.time;
+    else if (event === "Stop") events.stopAt = details.time;
     else if (event === EVENTS_SYNCED_NOTE) {
       if (details.cursor !== undefined) events.cursor = details.cursor;
       if (events.stopAt !== undefined && details.time >= events.stopAt + EVENTS_SETTLE_MS) {
-        closeEventTurn();
+        closeEventTurn(events.stopAt);
         delete events.stopAt;
       }
     }

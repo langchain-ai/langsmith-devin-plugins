@@ -23319,10 +23319,12 @@ function createTranscriptBuilder(context, eventsFeed = false) {
     const content = step.thoughts.join("\n\n");
     closeRun(step.run, turn, time, content ? { outputs: { messages: [{ role: "assistant", content }] } } : {});
   }
-  function closeEventTurn() {
+  function closeEventTurn(startedBy) {
     const events = state.events;
     const turn = events?.turnKey === void 0 ? void 0 : state.turns[events.turnKey];
     if (events?.turnKey === void 0 || turn === void 0)
+      return;
+    if (startedBy !== void 0 && Date.parse(turn.run.start) > startedBy)
       return;
     const end = events.lastAt ?? turn.run.start;
     finishModelStep(turn, end);
@@ -23377,13 +23379,13 @@ function createTranscriptBuilder(context, eventsFeed = false) {
     const events = state.events ??= {};
     if (event === EVENT_NOTE && details.event !== void 0)
       receiveEvent(details.event, time);
-    else if (event === "Stop" || event === "SessionEnd")
+    else if (event === "Stop")
       events.stopAt = details.time;
     else if (event === EVENTS_SYNCED_NOTE) {
       if (details.cursor !== void 0)
         events.cursor = details.cursor;
       if (events.stopAt !== void 0 && details.time >= events.stopAt + EVENTS_SETTLE_MS) {
-        closeEventTurn();
+        closeEventTurn(events.stopAt);
         delete events.stopAt;
       }
     }
@@ -23447,6 +23449,9 @@ function noteDetails(input) {
     lastAssistantMessage: input.last_assistant_message
   };
 }
+function noteEvent(event, settings) {
+  return event === "SessionEnd" && settings.devin !== void 0 ? "Stop" : event;
+}
 async function sendNote(event) {
   const input = JSON.parse(await text(process.stdin));
   const settings = readSettings(process.env);
@@ -23456,7 +23461,7 @@ async function sendNote(event) {
   let launch;
   sendHookNote({
     integration: LS_INTEGRATION,
-    event,
+    event: noteEvent(event, settings),
     sessionId: input.session_id,
     details: noteDetails(input),
     writer: writerOptions(settings)

@@ -2,6 +2,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readSettings } from "../src/config.js";
+import { noteEvent } from "../src/tracer-hooks.js";
 
 describe("reading the plugin's settings from Devin", () => {
   it("traces nothing without a LangSmith API key", () => {
@@ -25,6 +26,14 @@ describe("reading the plugin's settings from Devin", () => {
       apiKey: "cog_key",
       orgId: "org-1",
     });
+  });
+
+  it("treats the end of a session as a stop when reading events, so the session isn't dropped first", () => {
+    const settings = readSettings({ LANGSMITH_API_KEY: "key" })!;
+    expect(noteEvent("SessionEnd", settings)).toBe("SessionEnd");
+    expect(noteEvent("SessionEnd", { ...settings, devin: { apiKey: "k", orgId: "o" } })).toBe(
+      "Stop",
+    );
   });
 
   it("keeps its state in the folder Devin gives the plugin", () => {
