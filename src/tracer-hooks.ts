@@ -1,6 +1,11 @@
 import { text } from "node:stream/consumers";
 import { launchDetachedWorker } from "@langchain/plugins-base/plugin";
-import { sendHookNote, startTracerWorker, tracerPaths } from "@langchain/plugins-base/tracer";
+import {
+  sendHookNote,
+  startTracerWorker,
+  tracerPaths,
+  type TranscriptBuilder,
+} from "@langchain/plugins-base/tracer";
 import { readSettings, writerOptions } from "./config.js";
 import {
   HOOK_EVENTS,
@@ -9,7 +14,15 @@ import {
   PLUGIN_VERSION,
   WORKER_ARG,
 } from "./constants.js";
-import type { DevinHookInput, HookEvent, NoteDetails } from "./models.js";
+import { startEventsPoller } from "./events-poller.js";
+import type {
+  BuilderState,
+  DevinHookInput,
+  HookEvent,
+  NoteDetails,
+  SendNote,
+  Settings,
+} from "./models.js";
 import { createTranscriptBuilder } from "./tracer-builder.js";
 
 function noteDetails(input: DevinHookInput): NoteDetails {
@@ -58,15 +71,37 @@ export const NOTE_HANDLERS = Object.fromEntries(
   HOOK_EVENTS.map((event) => [event, () => sendNote(event)]),
 ) as Record<HookEvent, () => Promise<void>>;
 
+function sendWorkerNote(settings: Settings): SendNote {
+  const paths = tracerPaths(settings.stateFolder);
+  return (sessionId, event, details) =>
+    sendHookNote(
+      { integration: LS_INTEGRATION, event, sessionId, details, writer: writerOptions(settings) },
+      { paths, version: PLUGIN_VERSION, startWorker: () => undefined },
+    );
+}
+
 export async function runTracerWorker(): Promise<void> {
   const settings = readSettings(process.env);
   if (settings === undefined) return;
+  const builders = new Map<string, TranscriptBuilder>();
+  const states = () =>
+    new Map([...builders].map(([id, builder]) => [id, builder.state() as BuilderState]));
+  const log = (line: string) => process.stderr.write(`${HOOK_WARNING_PREFIX}${line}\n`);
+  const stopPoller =
+    settings.devin === undefined
+      ? undefined
+      : startEventsPoller(settings.devin, states, sendWorkerNote(settings), log);
   await startTracerWorker({
     agentStateFolder: settings.stateFolder,
     integration: LS_INTEGRATION,
     version: PLUGIN_VERSION,
     credentials: writerOptions(settings),
-    createBuilder: createTranscriptBuilder,
+    createBuilder: (context) => {
+      const builder = createTranscriptBuilder(context, settings.devin !== undefined);
+      builders.set(context.sessionId, builder);
+      return builder;
+    },
     readLegacySessions: () => [],
   });
+  stopPoller?.();
 }

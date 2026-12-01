@@ -27,7 +27,8 @@ Pick yourself as the manifest scope to try it, or your organization to trace eve
 - `LANGSMITH_API_KEY` is required, and nothing is traced without it
 - `LANGSMITH_PROJECT` names the project and defaults to `devin`
 - `LANGSMITH_ENDPOINT` points at an EU or self-hosted LangSmith
+- `DEVIN_API_KEY` and `DEVIN_ORG_ID` let the plugin read each session's event log, which adds the first prompt, model steps and any commands that ran before tracing started
 
 ## What you won't see
 
-Devin doesn't give plugins its model calls, model name or token counts, and it doesn't send the first prompt of a session or a prompt that wakes a sleeping session. A session's first commands can also run before Devin starts the plugin, so they aren't traced.
+Devin doesn't record model names or token counts anywhere a plugin can read. Without `DEVIN_API_KEY` there are no model steps, the first prompt of a session and a prompt that wakes a sleeping session aren't sent, and a session's first commands can run before Devin starts the plugin, so they aren't traced.

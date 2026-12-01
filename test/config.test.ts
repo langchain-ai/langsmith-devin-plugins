@@ -18,6 +18,15 @@ describe("reading the plugin's settings from Devin", () => {
     });
   });
 
+  it("reads Devin's events only when both the Devin key and org are set", () => {
+    const base = { LANGSMITH_API_KEY: "key", DEVIN_API_KEY: "cog_key" };
+    expect(readSettings(base)?.devin).toBeUndefined();
+    expect(readSettings({ ...base, DEVIN_ORG_ID: "org-1" })?.devin).toEqual({
+      apiKey: "cog_key",
+      orgId: "org-1",
+    });
+  });
+
   it("keeps its state in the folder Devin gives the plugin", () => {
     const settings = readSettings({
       LANGSMITH_API_KEY: "key",

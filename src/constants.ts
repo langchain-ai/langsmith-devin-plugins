@@ -27,3 +27,44 @@ export const CHAT_MESSAGE_PATTERN =
   /^<received_chat_message\b[^>]*>([\s\S]*)<\/received_chat_message>$/u;
 export const EXIT_CODE_PATTERN = /(?:^|\n)Exit code: (-?\d+)\s*$/u;
 export const HOOK_WARNING_PREFIX = "langsmith-devin: ";
+
+export const DEVIN_API_KEY_ENV = "DEVIN_API_KEY";
+export const DEVIN_ORG_ID_ENV = "DEVIN_ORG_ID";
+export const DEVIN_API_URL = "https://api.devin.ai/v3beta1";
+export const EVENTS_PAGE_SIZE = 100;
+export const EVENT_DETAILS_BATCH = 20;
+export const EVENTS_REQUEST_TIMEOUT_MS = 10_000;
+export const EVENTS_POLL_MS = 2_000;
+export const EVENTS_SETTLE_MS = 3_000;
+export const EVENTS_GIVE_UP_MS = 60_000;
+export const EVENT_NOTE = "DevinEvent";
+export const EVENTS_SYNCED_NOTE = "DevinEventsSynced";
+export const MODEL_RUN_NAME = "Devin model";
+export const MODEL_STEP_START = "deciding_action";
+export const MODEL_STEP_END = "finish_deciding_action";
+export const PROMPT_EVENTS = new Set(["initial_user_message", "user_message"]);
+export const TOOL_START_EVENTS: Record<string, string> = {
+  shell_process_started: "exec",
+  mcp_tool_call_started: "mcp",
+  scripted_tools_started: "script",
+};
+export const TOOL_END_EVENTS = new Set([
+  "shell_process_completed",
+  "shell_process_completed_background",
+  "mcp_tool_call",
+  "scripted_tools",
+]);
+export const FILE_EVENTS: Record<string, string> = {
+  multi_read_result: "read_files",
+  multi_edit_result: "edit_files",
+  search_file_commands: "search_files",
+};
+export const TRACED_EVENT_TYPES = new Set([
+  ...PROMPT_EVENTS,
+  ...Object.keys(TOOL_START_EVENTS),
+  ...TOOL_END_EVENTS,
+  ...Object.keys(FILE_EVENTS),
+  "devin_message",
+  "devin_thoughts",
+  "simple_activity_update",
+]);
