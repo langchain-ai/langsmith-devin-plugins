@@ -1,6 +1,14 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -30,14 +38,29 @@ function pluginWithArchive(checksum?: string) {
   return { root, archive };
 }
 
-function launch(root: string, extraPath = "") {
+function launchEnvironment(root: string) {
+  return {
+    PATH: `${join(root, "tools")}:${SYSTEM_PATH}`,
+    HOME: root,
+    PLUGIN_DATA: join(root, "data"),
+  };
+}
+
+function launch(root: string) {
   return spawnSync("/bin/sh", [join(root, "plugin/binary/langsmith-tracing"), "Stop"], {
     encoding: "utf-8",
-    env: {
-      PATH: `${join(root, "tools")}${extraPath}:${SYSTEM_PATH}`,
-      HOME: root,
-      PLUGIN_DATA: join(root, "data"),
-    },
+    env: launchEnvironment(root),
+  });
+}
+
+function launchInBackground(root: string): Promise<string> {
+  return new Promise((resolve) => {
+    let output = "";
+    const child = spawn("/bin/sh", [join(root, "plugin/binary/langsmith-tracing"), "Stop"], {
+      env: launchEnvironment(root),
+    });
+    child.stdout.on("data", (chunk: Buffer) => (output += chunk.toString()));
+    child.on("close", () => resolve(output));
   });
 }
 
@@ -47,6 +70,21 @@ describe("starting the hook on Devin Cloud", () => {
     expect(launch(root).stdout).toBe("binary ran Stop\n");
     writeFileSync(archive, "no longer the archive the checksum names");
     expect(launch(root).stdout).toBe("binary ran Stop\n");
+  });
+
+  it("leaves one unpacked copy when several hooks start at once", async () => {
+    const { root } = pluginWithArchive();
+    const outputs = await Promise.all(Array.from({ length: 6 }, () => launchInBackground(root)));
+    expect(outputs).toEqual(Array(6).fill("binary ran Stop\n"));
+    const [runtime] = readdirSync(join(root, "data/runtime"));
+    expect(readdirSync(join(root, "data/runtime", runtime!))).toEqual([EXECUTABLE]);
+  });
+
+  it("uses node on a Mac even when the plugin carries the Linux archive", () => {
+    const { root } = pluginWithArchive();
+    stub(join(root, "tools"), "uname", '[ "$1" = "-s" ] && echo Darwin || echo arm64');
+    stub(join(root, "tools"), "node", 'echo "node ran $*"');
+    expect(launch(root).stdout).toMatch(/^node ran .*bundle\/hooks\.js Stop\n$/u);
   });
 
   it("never runs an archive whose checksum does not match", () => {
