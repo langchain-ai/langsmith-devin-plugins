@@ -11,7 +11,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: langchain-ai/langsmith-plugins-base/.github/workflows/build-binary.yml@4c1eafbb0e9b6db2d272d8acb36798f08251cc12
+    uses: langchain-ai/langsmith-plugins-base/.github/workflows/build-binary.yml@40604caca7d403bae17b00cd84e34f7eb6c6ec97
     secrets: inherit
     with:
       bun-version: 1.4.4

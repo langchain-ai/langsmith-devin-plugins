@@ -20,13 +20,12 @@ unpacked() {
   folder="${PLUGIN_DATA:-$HOME/.langsmith-devin}/runtime/$expected"
   if [ ! -x "$folder/$name" ]; then
     [ "$(sha256 "$archive")" = "$expected" ] || return 1
-    mkdir -p "$(dirname "$folder")" || return 1
-    staging=$(mktemp -d "$(dirname "$folder")/unpack.XXXXXX") || return 1
-    if ! tar -xJf "$archive" -C "$staging" || ! mv "$staging" "$folder" 2>/dev/null; then
-      rm -f "$staging/$name"
-      rmdir "$staging" 2>/dev/null
-      [ -x "$folder/$name" ] || return 1
-    fi
+    mkdir -p "$folder" || return 1
+    staging=$(mktemp -d "$folder/unpack.XXXXXX") || return 1
+    tar -xJf "$archive" -C "$staging" && mv -f "$staging/$name" "$folder/$name"
+    rm -f "$staging/$name"
+    rmdir "$staging" 2>/dev/null
+    [ -x "$folder/$name" ] || return 1
   fi
   printf '%s\n' "$folder/$name"
 }

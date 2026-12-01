@@ -13,8 +13,8 @@ importers:
         version: 0.11.8
     devDependencies:
       '@langchain/plugins-base':
-        specifier: github:langchain-ai/langsmith-plugins-base#4c1eafbb0e9b6db2d272d8acb36798f08251cc12
-        version: https://codeload.github.com/langchain-ai/langsmith-plugins-base/tar.gz/4c1eafbb0e9b6db2d272d8acb36798f08251cc12(langsmith@0.11.8)
+        specifier: github:langchain-ai/langsmith-plugins-base#40604caca7d403bae17b00cd84e34f7eb6c6ec97
+        version: https://codeload.github.com/langchain-ai/langsmith-plugins-base/tar.gz/40604caca7d403bae17b00cd84e34f7eb6c6ec97(langsmith@0.11.8)
       '@types/node':
         specifier: ^26.6.4
         version: 26.6.11
@@ -202,8 +202,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@langchain/plugins-base@https://codeload.github.com/langchain-ai/langsmith-plugins-base/tar.gz/4c1eafbb0e9b6db2d272d8acb36798f08251cc12':
-    resolution: {tarball: https://codeload.github.com/langchain-ai/langsmith-plugins-base/tar.gz/4c1eafbb0e9b6db2d272d8acb36798f08251cc12}
+  '@langchain/plugins-base@https://codeload.github.com/langchain-ai/langsmith-plugins-base/tar.gz/40604caca7d403bae17b00cd84e34f7eb6c6ec97':
+    resolution: {tarball: https://codeload.github.com/langchain-ai/langsmith-plugins-base/tar.gz/40604caca7d403bae17b00cd84e34f7eb6c6ec97}
     version: 0.7.3
     engines: {node: '>=20'}
     hasBin: true
@@ -1126,7 +1126,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@langchain/plugins-base@https://codeload.github.com/langchain-ai/langsmith-plugins-base/tar.gz/4c1eafbb0e9b6db2d272d8acb36798f08251cc12(langsmith@0.11.8)':
+  '@langchain/plugins-base@https://codeload.github.com/langchain-ai/langsmith-plugins-base/tar.gz/40604caca7d403bae17b00cd84e34f7eb6c6ec97(langsmith@0.11.8)':
     dependencies:
       langsmith: 0.11.8
 
