@@ -36,6 +36,8 @@ Pick yourself as the manifest scope to try it, or your organization to trace eve
 
 Each turn shows up as a trace with your prompt and Devin's reply. The commands Devin runs and the other tools it calls appear inside the turn with their inputs and outputs, and a turn's runs share a thread so a whole session reads as one conversation.
 
+Add a Devin API key to also read each session's event log, which fills in the first prompt, Devin's model steps and any commands that ran before the plugin started.
+
 ## When nothing shows up
 
 - **No traces at all.** Check that the `LANGSMITH_API_KEY` secret exists and that the manifest entry points at it.
@@ -50,16 +52,20 @@ Each turn uploads your prompts, Devin's replies and every tool call's inputs and
 
 Each setting is an entry under `env` in the manifest, either a plain value or a `secret:org:` reference.
 
-| Setting              | Default                           | What it does                                                    |
-| -------------------- | --------------------------------- | --------------------------------------------------------------- |
-| `LANGSMITH_API_KEY`  | none                              | Your LangSmith key, and nothing is traced without it            |
-| `LANGSMITH_PROJECT`  | `devin`                           | Project the traces go to                                        |
-| `LANGSMITH_ENDPOINT` | `https://api.smith.langchain.com` | Which server to send to, such as an EU or self-hosted LangSmith |
+| Setting              | Default                           | What it does                                                       |
+| -------------------- | --------------------------------- | ------------------------------------------------------------------ |
+| `LANGSMITH_API_KEY`  | none                              | Your LangSmith key, and nothing is traced without it               |
+| `LANGSMITH_PROJECT`  | `devin`                           | Project the traces go to                                           |
+| `LANGSMITH_ENDPOINT` | `https://api.smith.langchain.com` | Which server to send to, such as an EU or self-hosted LangSmith    |
+| `DEVIN_API_KEY`      | none                              | A Devin API key that lets the plugin read each session's event log |
+| `DEVIN_ORG_ID`       | none                              | Your Devin org ID, needed along with `DEVIN_API_KEY`               |
 
 ## Known gaps
 
 These apply to Devin Cloud, since the Devin CLI and desktop app aren't supported yet.
 
-- Devin doesn't give plugins its model calls, model names or token counts
-- The first prompt of a session and a prompt that wakes a sleeping session never reach the plugin
-- A session's first commands can run before Devin starts the plugin, so they aren't traced
+- Devin doesn't record model names, token counts or the prompts it sends to its model anywhere a plugin can read
+- Without `DEVIN_API_KEY` the plugin traces from hooks alone, so you lose:
+  - The first prompt of a session and a prompt that wakes a sleeping session
+  - Commands that ran before Devin started the plugin
+  - Devin's model steps and its thinking
