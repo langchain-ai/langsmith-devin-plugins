@@ -1,5 +1,6 @@
 import {
   DEVIN_API_URL,
+  DEVIN_KEY_REJECTED_STATUSES,
   EVENT_DETAILS_BATCH,
   EVENTS_PAGE_SIZE,
   EVENTS_REQUEST_TIMEOUT_MS,
@@ -21,6 +22,18 @@ async function getJson<T>(api: DevinApi, url: string): Promise<T> {
   });
   if (!response.ok) throw new Error(`Devin's API answered HTTP ${response.status}`);
   return (await response.json()) as T;
+}
+
+export async function devinRejectsKey(api: DevinApi): Promise<boolean> {
+  try {
+    const response = await fetch(`${DEVIN_API_URL}/organizations/${api.orgId}/sessions?first=1`, {
+      headers: { Authorization: `Bearer ${api.apiKey}` },
+      signal: AbortSignal.timeout(EVENTS_REQUEST_TIMEOUT_MS),
+    });
+    return DEVIN_KEY_REJECTED_STATUSES.has(response.status);
+  } catch {
+    return false;
+  }
 }
 
 async function listEvents(api: DevinApi, base: string, since: number): Promise<EventSummary[]> {

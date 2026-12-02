@@ -8,15 +8,18 @@ import {
 } from "@langchain/plugins-base/tracer";
 import { readSettings, writerOptions } from "./config.js";
 import {
+  DEVIN_API_FALLBACK_WARNING,
   HOOK_EVENTS,
   HOOK_WARNING_PREFIX,
   LS_INTEGRATION,
   PLUGIN_VERSION,
   WORKER_ARG,
 } from "./constants.js";
+import { devinRejectsKey } from "./devin-events-api.js";
 import { startEventsPoller } from "./events-poller.js";
 import type {
   BuilderState,
+  DevinApi,
   DevinHookInput,
   HookEvent,
   NoteDetails,
@@ -84,6 +87,16 @@ function sendWorkerNote(settings: Settings): SendNote {
     );
 }
 
+export async function workingDevinApi(
+  settings: Settings,
+  log: (line: string) => void,
+): Promise<DevinApi | undefined> {
+  if (settings.devin === undefined) return undefined;
+  if (!(await devinRejectsKey(settings.devin))) return settings.devin;
+  log(DEVIN_API_FALLBACK_WARNING);
+  return undefined;
+}
+
 export async function runTracerWorker(): Promise<void> {
   const settings = readSettings(process.env);
   if (settings === undefined) return;
@@ -91,17 +104,18 @@ export async function runTracerWorker(): Promise<void> {
   const states = () =>
     new Map([...builders].map(([id, builder]) => [id, builder.state() as BuilderState]));
   const log = (line: string) => process.stderr.write(`${HOOK_WARNING_PREFIX}${line}\n`);
+  const devin = await workingDevinApi(settings, log);
   const stopPoller =
-    settings.devin === undefined
+    devin === undefined
       ? undefined
-      : startEventsPoller(settings.devin, states, sendWorkerNote(settings), log);
+      : startEventsPoller(devin, states, sendWorkerNote(settings), log);
   await startTracerWorker({
     agentStateFolder: settings.stateFolder,
     integration: LS_INTEGRATION,
     version: PLUGIN_VERSION,
     credentials: writerOptions(settings),
     createBuilder: (context) => {
-      const builder = createTranscriptBuilder(context, settings.devin !== undefined);
+      const builder = createTranscriptBuilder(context, devin !== undefined);
       builders.set(context.sessionId, builder);
       return builder;
     },

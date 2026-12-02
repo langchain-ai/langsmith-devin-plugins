@@ -42,6 +42,7 @@ Add a Devin API key to also read each session's event log, which fills in the fi
 
 - **No traces at all.** Check that the `LANGSMITH_API_KEY` secret exists and that the manifest entry points at it.
 - **Traces rejected with a 403.** Your key belongs to a different LangSmith region or server, so set `LANGSMITH_ENDPOINT` to match it.
+- **No model steps or first prompt.** Devin's API turned down `DEVIN_API_KEY` or `DEVIN_ORG_ID`, so the plugin fell back to tracing from hooks and says so in `langsmith_plugins_base/worker.log`.
 - **Still stuck.** The plugin logs to `langsmith_plugins_base/tracer.log` inside the folder Devin gives it, which you can read from the session's shell under `/opt/.devin/plugins_cache/data`.
 
 ## Privacy

@@ -27,6 +27,8 @@ export const CHAT_MESSAGE_PATTERN =
   /^<received_chat_message\b[^>]*>([\s\S]*)<\/received_chat_message>$/u;
 export const EXIT_CODE_PATTERN = /(?:^|\n)Exit code: (-?\d+)\s*$/u;
 export const HOOK_WARNING_PREFIX = "langsmith-devin: ";
+export const DEVIN_API_FALLBACK_WARNING =
+  "could not read Devin's API with DEVIN_API_KEY and DEVIN_ORG_ID, so this worker traces from hooks only";
 
 export const DEVIN_API_KEY_ENV = "DEVIN_API_KEY";
 export const DEVIN_ORG_ID_ENV = "DEVIN_ORG_ID";
@@ -34,6 +36,7 @@ export const DEVIN_API_URL = "https://api.devin.ai/v3beta1";
 export const EVENTS_PAGE_SIZE = 100;
 export const EVENT_DETAILS_BATCH = 20;
 export const EVENTS_REQUEST_TIMEOUT_MS = 10_000;
+export const DEVIN_KEY_REJECTED_STATUSES = new Set([401, 403, 404]);
 export const EVENTS_POLL_MS = 2_000;
 export const EVENTS_SETTLE_MS = 3_000;
 export const EVENTS_GIVE_UP_MS = 60_000;

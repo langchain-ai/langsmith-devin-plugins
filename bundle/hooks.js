@@ -21568,12 +21568,14 @@ var REPLY_TOOL_NAME = "message_user";
 var CHAT_MESSAGE_PATTERN = /^<received_chat_message\b[^>]*>([\s\S]*)<\/received_chat_message>$/u;
 var EXIT_CODE_PATTERN = /(?:^|\n)Exit code: (-?\d+)\s*$/u;
 var HOOK_WARNING_PREFIX = "langsmith-devin: ";
+var DEVIN_API_FALLBACK_WARNING = "could not read Devin's API with DEVIN_API_KEY and DEVIN_ORG_ID, so this worker traces from hooks only";
 var DEVIN_API_KEY_ENV = "DEVIN_API_KEY";
 var DEVIN_ORG_ID_ENV = "DEVIN_ORG_ID";
 var DEVIN_API_URL = "https://api.devin.ai/v3beta1";
 var EVENTS_PAGE_SIZE = 100;
 var EVENT_DETAILS_BATCH = 20;
 var EVENTS_REQUEST_TIMEOUT_MS = 1e4;
+var DEVIN_KEY_REJECTED_STATUSES = /* @__PURE__ */ new Set([401, 403, 404]);
 var EVENTS_POLL_MS = 2e3;
 var EVENTS_SETTLE_MS = 3e3;
 var EVENTS_GIVE_UP_MS = 6e4;
@@ -23068,6 +23070,17 @@ async function getJson(api, url) {
     throw new Error(`Devin's API answered HTTP ${response.status}`);
   return await response.json();
 }
+async function devinRejectsKey(api) {
+  try {
+    const response = await fetch(`${DEVIN_API_URL}/organizations/${api.orgId}/sessions?first=1`, {
+      headers: { Authorization: `Bearer ${api.apiKey}` },
+      signal: AbortSignal.timeout(EVENTS_REQUEST_TIMEOUT_MS)
+    });
+    return DEVIN_KEY_REJECTED_STATUSES.has(response.status);
+  } catch {
+    return false;
+  }
+}
 async function listEvents(api, base, since) {
   const listed = [];
   let after;
@@ -23482,6 +23495,14 @@ function sendWorkerNote(settings) {
   const paths = tracerPaths(settings.stateFolder);
   return (sessionId, event, details) => sendHookNote({ integration: LS_INTEGRATION, event, sessionId, details, writer: writerOptions(settings) }, { paths, version: PLUGIN_VERSION, startWorker: () => void 0 });
 }
+async function workingDevinApi(settings, log) {
+  if (settings.devin === void 0)
+    return void 0;
+  if (!await devinRejectsKey(settings.devin))
+    return settings.devin;
+  log(DEVIN_API_FALLBACK_WARNING);
+  return void 0;
+}
 async function runTracerWorker() {
   const settings = readSettings(process.env);
   if (settings === void 0)
@@ -23490,14 +23511,15 @@ async function runTracerWorker() {
   const states = () => new Map([...builders].map(([id, builder]) => [id, builder.state()]));
   const log = (line) => process.stderr.write(`${HOOK_WARNING_PREFIX}${line}
 `);
-  const stopPoller = settings.devin === void 0 ? void 0 : startEventsPoller(settings.devin, states, sendWorkerNote(settings), log);
+  const devin = await workingDevinApi(settings, log);
+  const stopPoller = devin === void 0 ? void 0 : startEventsPoller(devin, states, sendWorkerNote(settings), log);
   await startTracerWorker({
     agentStateFolder: settings.stateFolder,
     integration: LS_INTEGRATION,
     version: PLUGIN_VERSION,
     credentials: writerOptions(settings),
     createBuilder: (context) => {
-      const builder = createTranscriptBuilder(context, settings.devin !== void 0);
+      const builder = createTranscriptBuilder(context, devin !== void 0);
       builders.set(context.sessionId, builder);
       return builder;
     },
