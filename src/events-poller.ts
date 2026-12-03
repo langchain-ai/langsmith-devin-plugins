@@ -1,5 +1,14 @@
-import { EVENT_NOTE, EVENTS_POLL_MS, EVENTS_SETTLE_MS, EVENTS_SYNCED_NOTE } from "./constants.js";
-import { fetchEventsSince } from "./devin-events-api.js";
+import {
+  EVENT_NOTE,
+  EVENTS_BACKOFF_MAX_MS,
+  EVENTS_POLL_MS,
+  EVENTS_SETTLE_MS,
+  EVENTS_SYNCED_NOTE,
+  SESSION_NOTE,
+  STATUS_EVENT,
+  TURN_END_STATUSES,
+} from "./constants.js";
+import { DevinApiError, fetchEventsSince, fetchSession } from "./devin-events-api.js";
 import type { BuilderState, DevinApi, DevinEvent, EventsCursor, SendNote } from "./models.js";
 
 function advance(cursor: EventsCursor, events: DevinEvent[]): EventsCursor {
@@ -7,6 +16,10 @@ function advance(cursor: EventsCursor, events: DevinEvent[]): EventsCursor {
   const earlier = since === cursor.since ? cursor.seen : [];
   const latest = events.filter((event) => event.createdAt === since).map((event) => event.eventId);
   return { since, seen: [...earlier, ...latest] };
+}
+
+function endsATurn(event: DevinEvent): boolean {
+  return event.type === STATUS_EVENT && TURN_END_STATUSES.has(event.enum ?? "");
 }
 
 function eventTime(event: DevinEvent): number {
@@ -22,12 +35,14 @@ export function startEventsPoller(
 ): () => void {
   const busy = new Set<string>();
   const cursors = new Map<string, EventsCursor>();
-  const syncedStops = new Map<string, number>();
+  const backoffs = new Map<string, { until: number; delay: number }>();
 
   async function poll(sessionId: string, state: BuilderState): Promise<void> {
-    const stopAt = state.events?.stopAt;
-    if (stopAt === undefined || syncedStops.get(sessionId) === stopAt) return;
-    if (busy.has(sessionId) || Date.now() < stopAt + EVENTS_SETTLE_MS) return;
+    const syncAt = state.events?.syncAt;
+    if (syncAt === undefined || busy.has(sessionId) || Date.now() < syncAt + EVENTS_SETTLE_MS)
+      return;
+    const backoff = backoffs.get(sessionId);
+    if (backoff !== undefined && Date.now() < backoff.until) return;
     busy.add(sessionId);
     const startedAt = Date.now();
     try {
@@ -35,11 +50,19 @@ export function startEventsPoller(
       const fetched = await fetchEventsSince(api, sessionId, cursor.since);
       const events = fetched.filter((event) => !cursor.seen.includes(event.eventId));
       const next = advance(cursor, events);
+      if (events.some(endsATurn)) {
+        const session = await fetchSession(api, sessionId).catch(() => undefined);
+        if (session !== undefined) send(sessionId, SESSION_NOTE, { time: startedAt, session });
+      }
       for (const event of events) send(sessionId, EVENT_NOTE, { time: eventTime(event), event });
       send(sessionId, EVENTS_SYNCED_NOTE, { time: startedAt, cursor: next });
       cursors.set(sessionId, next);
-      syncedStops.set(sessionId, stopAt);
+      backoffs.delete(sessionId);
     } catch (error) {
+      const doubled = (backoff?.delay ?? EVENTS_POLL_MS) * 2;
+      const asked = error instanceof DevinApiError ? (error.retryAfterMs ?? 0) : 0;
+      const delay = Math.min(Math.max(doubled, asked), EVENTS_BACKOFF_MAX_MS);
+      backoffs.set(sessionId, { until: Date.now() + delay, delay });
       log(`could not read Devin's events for ${sessionId}: ${error}`);
     } finally {
       busy.delete(sessionId);

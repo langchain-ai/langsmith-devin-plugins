@@ -43,7 +43,13 @@ export type NoteDetails = {
   cwd?: string | undefined;
   event?: DevinEvent;
   cursor?: EventsCursor;
+  session?: DevinSession;
 };
+
+export interface DevinSession {
+  acus_consumed?: number;
+  devin_mode?: string;
+}
 
 export type ChildRunType = "tool" | "llm";
 
@@ -60,6 +66,7 @@ export interface OpenRun extends RunPlace {
   parentId?: string;
   toolName?: string;
   repository?: Record<string, unknown> | undefined;
+  costs?: Record<string, unknown>;
 }
 
 export interface OpenTurn {
@@ -68,6 +75,7 @@ export interface OpenTurn {
   tools: Record<string, OpenRun>;
   replies: string[];
   origins?: ToolOrigin[];
+  acu?: number;
 }
 
 export interface ToolOrigin {
@@ -76,14 +84,21 @@ export interface ToolOrigin {
   namedAPath: boolean;
 }
 
+export type StepBlock =
+  | { type: "thinking"; thinking: string }
+  | { type: "text"; text: string }
+  | { type: "tool_call"; name: string; args: unknown; id: string };
+
 export interface OpenModelStep {
   run: OpenRun;
-  thoughts: string[];
+  content: StepBlock[];
+  decidedAt?: string;
 }
 
 export interface EventsState {
   cursor?: EventsCursor;
-  stopAt?: number;
+  syncAt?: number;
+  session?: DevinSession;
   turnKey?: string;
   lastAt?: string;
   modelStep?: OpenModelStep;
@@ -126,6 +141,8 @@ export interface EventDetailsPage {
 export interface FileUpdate {
   file_path?: string;
   action_type?: string;
+  lines_added?: number;
+  lines_removed?: number;
 }
 
 export interface DevinEvent {
@@ -148,6 +165,10 @@ export interface DevinEvent {
   file_updates?: FileUpdate[];
   search_commands?: unknown;
   search_result_filenames?: string[];
+  app?: string;
+  url?: string;
+  acu_consumption?: number;
+  actions?: unknown[];
 }
 
 export interface EventsCursor {

@@ -21564,6 +21564,7 @@ var DEFAULT_API_URL2 = "https://api.smith.langchain.com";
 var DEFAULT_PROJECT = "devin";
 var STATE_FOLDER_NAME = ".langsmith-devin";
 var GITHUB_LOGIN_MARKER = "github-login.json";
+var DEVIN_GIT_PROXY_URL = "https://git-manager.devin.ai/proxy/";
 var CD_PATTERN = /(?:^|[;&|\n(])\s*cd\s+("[^"]*"|'[^']*'|[^\s;&|)]+)/gu;
 var TURN_RUN_NAME = "Devin";
 var REPLY_TOOL_NAME = "message_user";
@@ -21574,6 +21575,8 @@ var DEVIN_API_FALLBACK_WARNING = "could not read Devin's API with DEVIN_API_KEY 
 var DEVIN_API_KEY_ENV = "DEVIN_API_KEY";
 var DEVIN_ORG_ID_ENV = "DEVIN_ORG_ID";
 var DEVIN_API_URL = "https://api.devin.ai/v3beta1";
+var DEVIN_SESSIONS_API_URL = "https://api.devin.ai/v3";
+var EVENTS_BACKOFF_MAX_MS = 6e4;
 var EVENTS_PAGE_SIZE = 100;
 var EVENT_DETAILS_BATCH = 20;
 var EVENTS_REQUEST_TIMEOUT_MS = 1e4;
@@ -21583,26 +21586,45 @@ var EVENTS_SETTLE_MS = 3e3;
 var EVENTS_GIVE_UP_MS = 6e4;
 var EVENT_NOTE = "DevinEvent";
 var EVENTS_SYNCED_NOTE = "DevinEventsSynced";
+var SESSION_NOTE = "DevinSession";
+var SYNC_HOOKS = /* @__PURE__ */ new Set([
+  "SessionStart",
+  "UserPromptSubmit",
+  "PreToolUse",
+  "PostToolUse"
+]);
+var STEP_ACU_KEY = "devin_acu";
+var TURN_ACU_KEY = "devin_turn_acu";
+var SESSION_ACU_KEY = "devin_session_acu";
+var DEVIN_MODE_KEY = "devin_mode";
 var MODEL_RUN_NAME = "Devin model";
 var MODEL_STEP_START = "deciding_action";
 var MODEL_STEP_END = "finish_deciding_action";
+var ACTIONS_END = "finish_executing_actions";
 var PROMPT_EVENTS = /* @__PURE__ */ new Set(["initial_user_message", "user_message"]);
 var TOOL_START_EVENTS = {
   shell_process_started: "exec",
   mcp_tool_call_started: "mcp",
-  scripted_tools_started: "script"
+  scripted_tools_started: "script",
+  mcp_server_list_started: "mcp_list_servers",
+  mcp_tool_list_started: "mcp_list_tools"
 };
 var TOOL_END_EVENTS = /* @__PURE__ */ new Set([
   "shell_process_completed",
   "shell_process_completed_background",
   "mcp_tool_call",
-  "scripted_tools"
+  "scripted_tools",
+  "mcp_server_list",
+  "mcp_tool_list"
 ]);
 var FILE_EVENTS = {
   multi_read_result: "read_files",
   multi_edit_result: "edit_files",
   search_file_commands: "search_files"
 };
+var APP_EVENT = "active_app_update";
+var STATUS_EVENT = "status_update";
+var TURN_END_STATUSES = /* @__PURE__ */ new Set(["blocked", "finished"]);
 var TRACED_EVENT_TYPES = /* @__PURE__ */ new Set([
   ...PROMPT_EVENTS,
   ...Object.keys(TOOL_START_EVENTS),
@@ -21610,7 +21632,9 @@ var TRACED_EVENT_TYPES = /* @__PURE__ */ new Set([
   ...Object.keys(FILE_EVENTS),
   "devin_message",
   "devin_thoughts",
-  "simple_activity_update"
+  "simple_activity_update",
+  APP_EVENT,
+  STATUS_EVENT
 ]);
 
 // dist/src/tracer-hooks.js
@@ -21873,7 +21897,7 @@ function installedCommand(name) {
 // node_modules/.pnpm/@langchain+plugins-base@0.7.5_langsmith@0.11.8/node_modules/@langchain/plugins-base/dist/git/github-login.js
 function createGitHubLoginFallback(options) {
   const now = options.now ?? Date.now;
-  const retryAfterMs = options.retryAfterMs ?? GH_LOGIN_RETRY_AFTER_MS;
+  const retryAfterMs2 = options.retryAfterMs ?? GH_LOGIN_RETRY_AFTER_MS;
   let alreadyTried = false;
   let login;
   function failedRecently() {
@@ -21881,7 +21905,7 @@ function createGitHubLoginFallback(options) {
       const marker = JSON.parse(readFileSync8(options.markerPath, "utf-8"));
       const failed = new Date(marker.failed).getTime();
       const since = now() - failed;
-      return since >= 0 && since < retryAfterMs;
+      return since >= 0 && since < retryAfterMs2;
     } catch {
       return false;
     }
@@ -23501,14 +23525,36 @@ function writerOptions(settings) {
   };
 }
 
+// dist/src/utils/http.js
+function retryAfterMs(header, now) {
+  if (header === null || header.trim() === "")
+    return void 0;
+  const seconds = Number(header);
+  if (Number.isFinite(seconds))
+    return Math.max(0, seconds * 1e3);
+  const date = Date.parse(header);
+  return Number.isNaN(date) ? void 0 : Math.max(0, date - now);
+}
+
 // dist/src/devin-events-api.js
+var DevinApiError = class extends Error {
+  status;
+  retryAfterMs;
+  constructor(status, retryAfterMs2) {
+    super(`Devin's API answered HTTP ${status}`);
+    this.status = status;
+    this.retryAfterMs = retryAfterMs2;
+  }
+};
 async function getJson(api, url) {
   const response = await fetch(url, {
     headers: { Authorization: `Bearer ${api.apiKey}` },
     signal: AbortSignal.timeout(EVENTS_REQUEST_TIMEOUT_MS)
   });
-  if (!response.ok)
-    throw new Error(`Devin's API answered HTTP ${response.status}`);
+  if (!response.ok) {
+    const retryAfter = retryAfterMs(response.headers.get("retry-after"), Date.now());
+    throw new DevinApiError(response.status, retryAfter);
+  }
   return await response.json();
 }
 async function devinRejectsKey(api) {
@@ -23538,6 +23584,10 @@ async function listEvents(api, base, since) {
   } while (after !== void 0);
   return listed;
 }
+async function fetchSession(api, sessionId) {
+  const { acus_consumed, devin_mode } = await getJson(api, `${DEVIN_SESSIONS_API_URL}/organizations/${api.orgId}/sessions/${sessionId}`);
+  return { acus_consumed, devin_mode };
+}
 async function fetchEventsSince(api, sessionId, since) {
   const base = `${DEVIN_API_URL}/organizations/${api.orgId}/sessions/${sessionId}/events`;
   const wanted = (await listEvents(api, base, since)).filter((item) => TRACED_EVENT_TYPES.has(item.event_type));
@@ -23565,6 +23615,9 @@ function advance(cursor, events) {
   const latest = events.filter((event) => event.createdAt === since).map((event) => event.eventId);
   return { since, seen: [...earlier, ...latest] };
 }
+function endsATurn(event) {
+  return event.type === STATUS_EVENT && TURN_END_STATUSES.has(event.enum ?? "");
+}
 function eventTime(event) {
   const parsed = event.timestamp === void 0 ? Number.NaN : Date.parse(event.timestamp);
   return Number.isNaN(parsed) ? event.createdAt * 1e3 : parsed;
@@ -23572,12 +23625,13 @@ function eventTime(event) {
 function startEventsPoller(api, sessions, send, log) {
   const busy = /* @__PURE__ */ new Set();
   const cursors = /* @__PURE__ */ new Map();
-  const syncedStops = /* @__PURE__ */ new Map();
+  const backoffs = /* @__PURE__ */ new Map();
   async function poll(sessionId, state) {
-    const stopAt = state.events?.stopAt;
-    if (stopAt === void 0 || syncedStops.get(sessionId) === stopAt)
+    const syncAt = state.events?.syncAt;
+    if (syncAt === void 0 || busy.has(sessionId) || Date.now() < syncAt + EVENTS_SETTLE_MS)
       return;
-    if (busy.has(sessionId) || Date.now() < stopAt + EVENTS_SETTLE_MS)
+    const backoff = backoffs.get(sessionId);
+    if (backoff !== void 0 && Date.now() < backoff.until)
       return;
     busy.add(sessionId);
     const startedAt = Date.now();
@@ -23586,12 +23640,21 @@ function startEventsPoller(api, sessions, send, log) {
       const fetched = await fetchEventsSince(api, sessionId, cursor.since);
       const events = fetched.filter((event) => !cursor.seen.includes(event.eventId));
       const next = advance(cursor, events);
+      if (events.some(endsATurn)) {
+        const session = await fetchSession(api, sessionId).catch(() => void 0);
+        if (session !== void 0)
+          send(sessionId, SESSION_NOTE, { time: startedAt, session });
+      }
       for (const event of events)
         send(sessionId, EVENT_NOTE, { time: eventTime(event), event });
       send(sessionId, EVENTS_SYNCED_NOTE, { time: startedAt, cursor: next });
       cursors.set(sessionId, next);
-      syncedStops.set(sessionId, stopAt);
+      backoffs.delete(sessionId);
     } catch (error) {
+      const doubled = (backoff?.delay ?? EVENTS_POLL_MS) * 2;
+      const asked = error instanceof DevinApiError ? error.retryAfterMs ?? 0 : 0;
+      const delay7 = Math.min(Math.max(doubled, asked), EVENTS_BACKOFF_MAX_MS);
+      backoffs.set(sessionId, { until: Date.now() + delay7, delay: delay7 });
       log(`could not read Devin's events for ${sessionId}: ${error}`);
     } finally {
       busy.delete(sessionId);
@@ -23602,6 +23665,28 @@ function startEventsPoller(api, sessions, send, log) {
       void poll(sessionId, state);
   }, EVENTS_POLL_MS);
   return () => clearInterval(timer);
+}
+
+// dist/src/devin-git-proxy.js
+function withoutDevinGitProxy(metadata) {
+  const url = metadata?.[GIT_METADATA_KEYS.repositoryUrl];
+  if (typeof url !== "string" || !url.startsWith(DEVIN_GIT_PROXY_URL))
+    return metadata;
+  const realUrl = `https://${url.slice(DEVIN_GIT_PROXY_URL.length)}`;
+  const repository = parseRepoName(realUrl);
+  if (repository === void 0)
+    return metadata;
+  const unwrapped = { ...metadata };
+  for (const role of ["repository", "provider", "repositoryUrl"]) {
+    delete unwrapped[GIT_METADATA_KEYS[role]];
+    delete unwrapped[LEGACY_GIT_METADATA_KEYS[role]];
+  }
+  return withBothGitMetadataNames({
+    ...unwrapped,
+    [GIT_METADATA_KEYS.repository]: repository.name,
+    [GIT_METADATA_KEYS.provider]: repository.provider,
+    [GIT_METADATA_KEYS.repositoryUrl]: getRepoUrl(repository.provider, repository.name) ?? realUrl
+  });
 }
 
 // dist/src/utils/ids.js
@@ -23667,10 +23752,14 @@ function eventToolInput(event) {
   return { server: event.server, tool: event.tool_name, input: event.tool_input };
 }
 function eventToolName(event, fallback) {
-  return event.type === "mcp_tool_call_started" || event.type === "mcp_tool_call" ? event.tool_name ?? fallback : fallback;
+  return event.type === "mcp_tool_call_started" ? event.tool_name ?? fallback : fallback;
 }
 function fileInput(event) {
-  return event.file_updates?.map((update) => ({ file: update.file_path, action: update.action_type })) ?? event.search_commands;
+  return event.file_updates?.map((update) => ({
+    file: update.file_path,
+    action: update.action_type,
+    ...update.lines_added === void 0 ? {} : { linesAdded: update.lines_added, linesRemoved: update.lines_removed }
+  })) ?? event.search_commands;
 }
 function hookOrigin(details) {
   const filePath = details.toolInput?.file_path;
@@ -23684,6 +23773,19 @@ function eventOrigin(event) {
     return { namedAPath: false };
   const folder = event.command && lastFolderCdInto(event.command, event.starting_dir);
   return { path: folder || event.starting_dir, namedAPath: false };
+}
+function endsWork(event) {
+  return TOOL_END_EVENTS.has(event.type) || event.type === "simple_activity_update" && event.enum !== MODEL_STEP_START;
+}
+function stepCosts(event) {
+  return event.acu_consumption === void 0 ? void 0 : { [STEP_ACU_KEY]: event.acu_consumption };
+}
+function turnCosts(turn, session) {
+  return {
+    ...turn.acu === void 0 ? {} : { [TURN_ACU_KEY]: turn.acu },
+    ...session?.acus_consumed === void 0 ? {} : { [SESSION_ACU_KEY]: session.acus_consumed },
+    ...session?.devin_mode === void 0 ? {} : { [DEVIN_MODE_KEY]: session.devin_mode }
+  };
 }
 function replyText(toolInput) {
   const message = toolInput?.message;
@@ -23702,7 +23804,8 @@ function createTranscriptBuilder(context, eventsFeed = false, newAttributor) {
       agentType: "root",
       runType: run.runType === "chain" ? "root" : run.runType,
       ...run.toolName === void 0 ? {} : { toolName: run.toolName },
-      ...run.repository === void 0 ? {} : { base: run.repository }
+      ...run.repository === void 0 ? {} : { base: withoutDevinGitProxy(run.repository) },
+      ...run.costs === void 0 ? {} : { runSpecific: run.costs }
     };
   }
   function identity(run, turn) {
@@ -23737,7 +23840,7 @@ function createTranscriptBuilder(context, eventsFeed = false, newAttributor) {
     sink.post({ ...identity(run, turn), start_time: time, inputs: { messages } });
     return turn;
   }
-  function openChild(turn, key, time, name, runType, inputs, origin) {
+  function openChild(turn, key, time, name, runType, inputs, origin, costs) {
     const id = stableRunId(time, sessionId, key);
     const parent = turn.run;
     const run = {
@@ -23748,7 +23851,8 @@ function createTranscriptBuilder(context, eventsFeed = false, newAttributor) {
       name,
       runType,
       start: time,
-      ...runType === "tool" ? { toolName: name } : {}
+      ...runType === "tool" ? { toolName: name } : {},
+      ...costs === void 0 ? {} : { costs }
     };
     if (newAttributor !== void 0 && origin !== void 0) {
       (turn.origins ??= []).push(origin);
@@ -23804,17 +23908,22 @@ function createTranscriptBuilder(context, eventsFeed = false, newAttributor) {
     if (step === void 0)
       return;
     delete state.events?.modelStep;
-    const content = step.thoughts.join("\n\n");
-    closeRun(step.run, turn, time, content ? { outputs: { messages: [{ role: "assistant", content }] } } : {});
+    closeRun(step.run, turn, step.decidedAt ?? time, step.content.length > 0 ? { outputs: { messages: [{ role: "assistant", content: step.content }] } } : {});
   }
-  function closeEventTurn(startedBy) {
+  function addToolCall(run, args) {
+    state.events?.modelStep?.content.push({ type: "tool_call", name: run.name, args, id: run.id });
+  }
+  function openEventTurn() {
+    const turnKey = state.events?.turnKey;
+    return turnKey === void 0 ? void 0 : state.turns[turnKey];
+  }
+  function closeEventTurn() {
     const events = state.events;
-    const turn = events?.turnKey === void 0 ? void 0 : state.turns[events.turnKey];
+    const turn = openEventTurn();
     if (events?.turnKey === void 0 || turn === void 0)
       return;
-    if (startedBy !== void 0 && Date.parse(turn.run.start) > startedBy)
-      return;
     const end = events.lastAt ?? turn.run.start;
+    turn.run.costs = turnCosts(turn, events.session);
     finishModelStep(turn, end);
     finishTurn(events.turnKey, end, void 0);
     delete events.turnKey;
@@ -23828,25 +23937,42 @@ function createTranscriptBuilder(context, eventsFeed = false, newAttributor) {
       openTurn(events.turnKey, time, promptText(event.message));
       return;
     }
+    if (event.type === STATUS_EVENT) {
+      if (TURN_END_STATUSES.has(event.enum ?? ""))
+        closeEventTurn();
+      return;
+    }
+    if (openEventTurn() === void 0 && endsWork(event))
+      return;
     const turn = eventTurn(time);
+    const costs = stepCosts(event);
+    if (event.acu_consumption !== void 0)
+      turn.acu = (turn.acu ?? 0) + event.acu_consumption;
     const processKey = event.process_id ?? event.shell_id;
     const startName = TOOL_START_EVENTS[event.type];
     const fileTool = FILE_EVENTS[event.type];
-    if (event.type === "devin_message" && event.message?.trim())
+    if (event.type === "devin_message" && event.message?.trim()) {
       turn.replies.push(event.message);
-    else if (event.type === "devin_thoughts" && event.message)
-      events.modelStep?.thoughts.push(event.message);
+      events.modelStep?.content.push({ type: "text", text: event.message });
+    } else if (event.type === "devin_thoughts" && event.message)
+      events.modelStep?.content.push({ type: "thinking", thinking: event.message });
     else if (event.type === "simple_activity_update" && event.enum === MODEL_STEP_START) {
       finishModelStep(turn, time);
       const run = openChild(turn, event.eventId, time, MODEL_RUN_NAME, "llm", {});
-      events.modelStep = { run, thoughts: [] };
-    } else if (event.type === "simple_activity_update" && event.enum === MODEL_STEP_END)
+      events.modelStep = { run, content: [] };
+    } else if (event.type === "simple_activity_update" && event.enum === MODEL_STEP_END) {
+      if (events.modelStep !== void 0)
+        events.modelStep.decidedAt = time;
+    } else if (event.type === "simple_activity_update" && event.enum === ACTIONS_END)
       finishModelStep(turn, time);
-    else if (startName !== void 0 && processKey !== void 0)
-      openChild(turn, processKey, time, eventToolName(event, startName), "tool", { input: eventToolInput(event) }, eventOrigin(event));
-    else if (TOOL_END_EVENTS.has(event.type) && processKey !== void 0) {
-      const name = eventToolName(event, "tool");
-      const run = turn.tools[processKey] ?? openChild(turn, processKey, time, name, "tool", { input: eventToolInput(event) }, eventOrigin(event));
+    else if (startName !== void 0 && processKey !== void 0) {
+      const input = eventToolInput(event);
+      const run = openChild(turn, processKey, time, eventToolName(event, startName), "tool", { input }, eventOrigin(event), costs);
+      addToolCall(run, input);
+    } else if (TOOL_END_EVENTS.has(event.type) && processKey !== void 0) {
+      const run = turn.tools[processKey];
+      if (run === void 0)
+        return;
       delete turn.tools[processKey];
       const exitCode = String(event.exit_code ?? 0);
       closeRun(run, turn, time, {
@@ -23854,29 +23980,41 @@ function createTranscriptBuilder(context, eventsFeed = false, newAttributor) {
         ...exitCode === "0" ? {} : { error: `exit code ${exitCode}` }
       });
     } else if (fileTool !== void 0) {
-      const run = openChild(turn, event.eventId, time, fileTool, "tool", { input: fileInput(event) }, eventOrigin(event));
+      const input = fileInput(event);
+      const run = openChild(turn, event.eventId, time, fileTool, "tool", { input }, eventOrigin(event), costs);
+      addToolCall(run, input);
       delete turn.tools[event.eventId];
       closeRun(run, turn, time, { outputs: { output: event.search_result_filenames ?? null } });
+    } else if (event.type === APP_EVENT) {
+      const run = openChild(turn, event.eventId, time, event.app ?? "app", "tool", { input: { actions: event.actions } }, void 0, costs);
+      addToolCall(run, { actions: event.actions });
+      delete turn.tools[event.eventId];
+      closeRun(run, turn, time, { outputs: { output: { url: event.url } } });
     }
   }
   function receiveFeedNote(event, details, time) {
     const events = state.events ??= {};
     if (event === EVENT_NOTE && details.event !== void 0)
       receiveEvent(details.event, time);
+    else if (event === SESSION_NOTE && details.session !== void 0)
+      events.session = details.session;
+    else if (SYNC_HOOKS.has(event))
+      events.syncAt = details.time;
     else if (event === "Stop")
-      events.stopAt = details.time;
+      events.syncAt = details.time;
     else if (event === EVENTS_SYNCED_NOTE) {
       if (details.cursor !== void 0)
         events.cursor = details.cursor;
-      if (events.stopAt !== void 0 && details.time >= events.stopAt + EVENTS_SETTLE_MS) {
-        closeEventTurn(events.stopAt);
-        delete events.stopAt;
-      }
+      const syncAt = events.syncAt;
+      if (syncAt === void 0 || details.time < syncAt + EVENTS_SETTLE_MS)
+        return;
+      if (openEventTurn() === void 0 || details.time - syncAt >= EVENTS_GIVE_UP_MS)
+        delete events.syncAt;
     }
   }
   function waitingForEvents() {
-    const stopAt = state.events?.stopAt;
-    return eventsFeed && stopAt !== void 0 && Date.now() - stopAt < EVENTS_GIVE_UP_MS;
+    const syncAt = state.events?.syncAt;
+    return eventsFeed && syncAt !== void 0 && Date.now() - syncAt < EVENTS_GIVE_UP_MS;
   }
   function receiveNote(note) {
     if (note.tracingMode !== void 0)
