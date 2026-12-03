@@ -107,9 +107,10 @@ export async function runTracerWorker(): Promise<void> {
   const builders = new Map<string, TranscriptBuilder>();
   const states = () =>
     new Map([...builders].map(([id, builder]) => [id, builder.state() as BuilderState]));
-  const attributor = createRepositoryAttributor({
-    githubLoginMarkerPath: join(settings.stateFolder, GITHUB_LOGIN_MARKER),
-  });
+  const newAttributor = () =>
+    createRepositoryAttributor({
+      githubLoginMarkerPath: join(settings.stateFolder, GITHUB_LOGIN_MARKER),
+    });
   const log = (line: string) => process.stderr.write(`${HOOK_WARNING_PREFIX}${line}\n`);
   const devin = await workingDevinApi(settings, log);
   const stopPoller =
@@ -122,7 +123,7 @@ export async function runTracerWorker(): Promise<void> {
     version: PLUGIN_VERSION,
     credentials: writerOptions(settings),
     createBuilder: (context) => {
-      const builder = createTranscriptBuilder(context, devin !== undefined, attributor);
+      const builder = createTranscriptBuilder(context, devin !== undefined, newAttributor);
       builders.set(context.sessionId, builder);
       return builder;
     },

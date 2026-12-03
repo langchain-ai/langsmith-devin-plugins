@@ -109,7 +109,7 @@ function replyText(toolInput: unknown): string | undefined {
 export function createTranscriptBuilder(
   context: BuilderContext,
   eventsFeed = false,
-  attributor?: RepositoryAttributor,
+  newAttributor?: () => RepositoryAttributor,
 ): TranscriptBuilder {
   const { sessionId, savedState, sink } = context;
   const state = restoredState(savedState);
@@ -184,9 +184,9 @@ export function createTranscriptBuilder(
       start: time,
       ...(runType === "tool" ? { toolName: name } : {}),
     };
-    if (attributor !== undefined && origin !== undefined) {
+    if (newAttributor !== undefined && origin !== undefined) {
       (turn.origins ??= []).push(origin);
-      run.repository = attributor.toolMetadata(undefined, origin);
+      run.repository = newAttributor().toolMetadata(undefined, origin);
     }
     if (runType === "tool") turn.tools[key] = run;
     sink.post({ ...identity(run, turn), start_time: time, inputs });
@@ -228,7 +228,7 @@ export function createTranscriptBuilder(
     for (const tool of Object.values(turn.tools)) closeRun(tool, turn, time);
     const reply = lastMessage?.trim() || turn.replies.join("\n\n");
     const messages = reply ? [{ role: "assistant", content: reply }] : [];
-    turn.run.repository = attributor?.turnMetadata(undefined, undefined, turn.origins ?? []);
+    turn.run.repository = newAttributor?.().turnMetadata(undefined, undefined, turn.origins ?? []);
     closeRun(turn.run, turn, time, { outputs: { messages } });
     delete state.turns[key];
   }

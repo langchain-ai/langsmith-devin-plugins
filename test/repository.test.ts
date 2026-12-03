@@ -33,7 +33,7 @@ function tracer(eventsFeed: boolean) {
       sink: { post: (run) => posts.push(run), patch: (patch) => patches.push(patch) },
     },
     eventsFeed,
-    createRepositoryAttributor({ githubLoginMarkerPath: join(folder, "github-login.json") }),
+    () => createRepositoryAttributor({ githubLoginMarkerPath: join(folder, "github-login.json") }),
   );
   let second = 0;
   const note = (event: string, details: Record<string, unknown> = {}) =>
@@ -79,6 +79,7 @@ describe("tagging Devin's runs with the repository they worked in", () => {
   it("follows a cd inside the command, the way Devin chains its work", () => {
     const { folder, posts, event } = tracer(true);
     const api = repository(folder, "api", "fix-login");
+    repository(folder, "web", "main");
     event("initial_user_message", { message: "fix login" });
     event("shell_process_started", {
       command: `ls; git clone https://github.com/langchain-ai/api ${api} && cd ${api} && git status`,
@@ -90,10 +91,32 @@ describe("tagging Devin's runs with the repository they worked in", () => {
       process_id: "p2",
       starting_dir: folder,
     });
+    event("shell_process_started", {
+      command: `cd ${api} && git log -1 && cd ../web && git log -1`,
+      process_id: "p3",
+      starting_dir: "/home/ubuntu",
+    });
     expect(posts.slice(1).map(tags)).toEqual([
       { repo: "langchain-ai/api", branch: "fix-login" },
       { repo: "langchain-ai/api", branch: "fix-login" },
+      { repo: "langchain-ai/web", branch: "main" },
     ]);
+  });
+
+  it("tags the branch Devin switched to after its first command in the repo", () => {
+    const { folder, posts, patches, note, event } = tracer(true);
+    const api = repository(folder, "api", "main");
+    event("initial_user_message", { message: "fix login" });
+    event("shell_process_started", { command: "git status", process_id: "p1", starting_dir: api });
+    execFileSync("git", ["checkout", "-q", "-b", "devin/fix-login"], { cwd: api });
+    event("shell_process_started", { command: "make", process_id: "p2", starting_dir: api });
+    note("Stop");
+    note("DevinEventsSynced", { time: START + 10_000 });
+    expect(posts.slice(1).map(tags)).toEqual([
+      { repo: "langchain-ai/api", branch: "main" },
+      { repo: "langchain-ai/api", branch: "devin/fix-login" },
+    ]);
+    expect(tags(patches.at(-1))).toEqual({ repo: "langchain-ai/api", branch: "devin/fix-login" });
   });
 
   it("tags a hook-traced turn with the repository Devin was working in", () => {

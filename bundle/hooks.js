@@ -23620,11 +23620,15 @@ function dottedOrderSegment2(time, runId) {
 import { homedir as homedir3 } from "node:os";
 import { resolve as resolve15 } from "node:path";
 function lastFolderCdInto(command, startingDir) {
-  const target = [...command.matchAll(CD_PATTERN)].at(-1)?.[1]?.replace(/^(["'])(.*)\1$/u, "$2");
-  if (target === void 0 || target === "-")
-    return void 0;
-  const expanded = target === "~" || target.startsWith("~/") ? homedir3() + target.slice(1) : target;
-  return resolve15(startingDir, expanded);
+  let folder;
+  for (const match of command.matchAll(CD_PATTERN)) {
+    const target = match[1]?.replace(/^(["'])(.*)\1$/u, "$2");
+    if (target === void 0 || target === "-")
+      return void 0;
+    const expanded = target === "~" || target.startsWith("~/") ? homedir3() + target.slice(1) : target;
+    folder = resolve15(folder ?? startingDir, expanded);
+  }
+  return folder;
 }
 
 // dist/src/tracer-builder.js
@@ -23685,7 +23689,7 @@ function replyText(toolInput) {
   const message = toolInput?.message;
   return typeof message === "string" && message.trim() ? message : void 0;
 }
-function createTranscriptBuilder(context, eventsFeed = false, attributor) {
+function createTranscriptBuilder(context, eventsFeed = false, newAttributor) {
   const { sessionId, savedState, sink } = context;
   const state = restoredState(savedState);
   let mode = context.tracingMode ?? "full";
@@ -23746,9 +23750,9 @@ function createTranscriptBuilder(context, eventsFeed = false, attributor) {
       start: time,
       ...runType === "tool" ? { toolName: name } : {}
     };
-    if (attributor !== void 0 && origin !== void 0) {
+    if (newAttributor !== void 0 && origin !== void 0) {
       (turn.origins ??= []).push(origin);
-      run.repository = attributor.toolMetadata(void 0, origin);
+      run.repository = newAttributor().toolMetadata(void 0, origin);
     }
     if (runType === "tool")
       turn.tools[key] = run;
@@ -23783,7 +23787,7 @@ function createTranscriptBuilder(context, eventsFeed = false, attributor) {
       closeRun(tool, turn, time);
     const reply = lastMessage?.trim() || turn.replies.join("\n\n");
     const messages = reply ? [{ role: "assistant", content: reply }] : [];
-    turn.run.repository = attributor?.turnMetadata(void 0, void 0, turn.origins ?? []);
+    turn.run.repository = newAttributor?.().turnMetadata(void 0, void 0, turn.origins ?? []);
     closeRun(turn.run, turn, time, { outputs: { messages } });
     delete state.turns[key];
   }
@@ -23977,7 +23981,7 @@ async function runTracerWorker() {
     return;
   const builders = /* @__PURE__ */ new Map();
   const states = () => new Map([...builders].map(([id, builder]) => [id, builder.state()]));
-  const attributor = createRepositoryAttributor({
+  const newAttributor = () => createRepositoryAttributor({
     githubLoginMarkerPath: join27(settings.stateFolder, GITHUB_LOGIN_MARKER)
   });
   const log = (line) => process.stderr.write(`${HOOK_WARNING_PREFIX}${line}
@@ -23990,7 +23994,7 @@ async function runTracerWorker() {
     version: PLUGIN_VERSION,
     credentials: writerOptions(settings),
     createBuilder: (context) => {
-      const builder = createTranscriptBuilder(context, devin !== void 0, attributor);
+      const builder = createTranscriptBuilder(context, devin !== void 0, newAttributor);
       builders.set(context.sessionId, builder);
       return builder;
     },
