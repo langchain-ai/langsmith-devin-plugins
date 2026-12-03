@@ -1,6 +1,7 @@
 import {
   DEVIN_API_URL,
   DEVIN_KEY_REJECTED_STATUSES,
+  DEVIN_SESSIONS_API_URL,
   EVENT_DETAILS_BATCH,
   EVENTS_PAGE_SIZE,
   EVENTS_REQUEST_TIMEOUT_MS,
@@ -9,18 +10,32 @@ import {
 import type {
   DevinApi,
   DevinEvent,
+  DevinSession,
   EventDetails,
   EventDetailsPage,
   EventPage,
   EventSummary,
 } from "./models.js";
+import { retryAfterMs } from "./utils/http.js";
+
+export class DevinApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly retryAfterMs: number | undefined,
+  ) {
+    super(`Devin's API answered HTTP ${status}`);
+  }
+}
 
 async function getJson<T>(api: DevinApi, url: string): Promise<T> {
   const response = await fetch(url, {
     headers: { Authorization: `Bearer ${api.apiKey}` },
     signal: AbortSignal.timeout(EVENTS_REQUEST_TIMEOUT_MS),
   });
-  if (!response.ok) throw new Error(`Devin's API answered HTTP ${response.status}`);
+  if (!response.ok) {
+    const retryAfter = retryAfterMs(response.headers.get("retry-after"), Date.now());
+    throw new DevinApiError(response.status, retryAfter);
+  }
   return (await response.json()) as T;
 }
 
@@ -50,6 +65,14 @@ async function listEvents(api: DevinApi, base: string, since: number): Promise<E
     after = page.has_next_page ? (page.end_cursor ?? undefined) : undefined;
   } while (after !== undefined);
   return listed;
+}
+
+export async function fetchSession(api: DevinApi, sessionId: string): Promise<DevinSession> {
+  const { acus_consumed, devin_mode } = await getJson<DevinSession>(
+    api,
+    `${DEVIN_SESSIONS_API_URL}/organizations/${api.orgId}/sessions/${sessionId}`,
+  );
+  return { acus_consumed, devin_mode };
 }
 
 export async function fetchEventsSince(

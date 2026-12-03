@@ -11,13 +11,18 @@ import { createTranscriptBuilder } from "../src/tracer-builder.js";
 const SESSION = "devin-0123456789abcdef0123456789abcdef";
 const START = Date.parse("2026-12-01T21:40:00Z");
 
-function repository(folder: string, name: string, branch: string): string {
+function repository(
+  folder: string,
+  name: string,
+  branch: string,
+  remote = `https://github.com/langchain-ai/${name}.git`,
+): string {
   const root = join(folder, name);
   mkdirSync(join(root, "src"), { recursive: true });
   const git = (...args: string[]) => execFileSync("git", args, { cwd: root, stdio: "ignore" });
   git("init", "-q", "-b", branch);
   git("config", "user.name", "Devin");
-  git("remote", "add", "origin", `https://github.com/langchain-ai/${name}.git`);
+  git("remote", "add", "origin", remote);
   git("-c", "user.email=devin@example.com", "commit", "-q", "--allow-empty", "-m", "start");
   return root;
 }
@@ -66,6 +71,7 @@ describe("tagging Devin's runs with the repository they worked in", () => {
     event("shell_process_started", { command: "ls", process_id: "p1", starting_dir: folder });
     event("shell_process_started", { command: "make", process_id: "p2", starting_dir: api });
     event("multi_edit_result", { file_updates: [{ file_path: join(web, "src/app.ts") }] });
+    event("status_update", { enum: "blocked" });
     note("Stop");
     note("DevinEventsSynced", { time: START + 10_000 });
 
@@ -110,6 +116,7 @@ describe("tagging Devin's runs with the repository they worked in", () => {
     event("shell_process_started", { command: "git status", process_id: "p1", starting_dir: api });
     execFileSync("git", ["checkout", "-q", "-b", "devin/fix-login"], { cwd: api });
     event("shell_process_started", { command: "make", process_id: "p2", starting_dir: api });
+    event("status_update", { enum: "blocked" });
     note("Stop");
     note("DevinEventsSynced", { time: START + 10_000 });
     expect(posts.slice(1).map(tags)).toEqual([
@@ -117,6 +124,24 @@ describe("tagging Devin's runs with the repository they worked in", () => {
       { repo: "langchain-ai/api", branch: "devin/fix-login" },
     ]);
     expect(tags(patches.at(-1))).toEqual({ repo: "langchain-ai/api", branch: "devin/fix-login" });
+  });
+
+  it("names the real repository behind the proxy Devin clones through", () => {
+    const { folder, posts, event } = tracer(true);
+    const proxied = "https://git-manager.devin.ai/proxy/github.com/langchain-ai/api.git";
+    const api = repository(folder, "api", "main", proxied);
+    event("initial_user_message", { message: "fix login" });
+    event("shell_process_started", { command: "make", process_id: "p1", starting_dir: api });
+    expect(posts[1]?.metadata).toMatchObject({
+      base: {
+        ls_git_repo: "langchain-ai/api",
+        ls_repo_provider: "github",
+        ls_git_repo_url: "https://github.com/langchain-ai/api",
+        repository_name: "langchain-ai/api",
+        repository_provider: "github",
+        repository_url: "https://github.com/langchain-ai/api",
+      },
+    });
   });
 
   it("tags a hook-traced turn with the repository Devin was working in", () => {

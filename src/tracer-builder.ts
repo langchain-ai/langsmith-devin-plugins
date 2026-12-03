@@ -7,7 +7,10 @@ import type {
 import type { RepositoryAttributor } from "@langchain/plugins-base/git";
 import type { CodingAgentMetadataOptions } from "@langchain/plugins-base/metadata";
 import {
+  ACTIONS_END,
+  APP_EVENT,
   CHAT_MESSAGE_PATTERN,
+  DEVIN_MODE_KEY,
   EVENT_NOTE,
   EVENTS_GIVE_UP_MS,
   EVENTS_SETTLE_MS,
@@ -21,14 +24,22 @@ import {
   PLUGIN_VERSION,
   PROMPT_EVENTS,
   REPLY_TOOL_NAME,
+  SESSION_ACU_KEY,
+  SESSION_NOTE,
+  STATUS_EVENT,
+  STEP_ACU_KEY,
+  SYNC_HOOKS,
   TOOL_END_EVENTS,
   TOOL_START_EVENTS,
+  TURN_ACU_KEY,
+  TURN_END_STATUSES,
   TURN_RUN_NAME,
 } from "./constants.js";
 import type {
   BuilderState,
   ChildRunType,
   DevinEvent,
+  DevinSession,
   NoteDetails,
   OpenRun,
   OpenTurn,
@@ -36,6 +47,7 @@ import type {
   ToolOrigin,
   ToolResponse,
 } from "./models.js";
+import { withoutDevinGitProxy } from "./devin-git-proxy.js";
 import { dottedOrderSegment, stableRunId } from "./utils/ids.js";
 import { lastFolderCdInto } from "./utils/paths.js";
 
@@ -74,15 +86,18 @@ function eventToolInput(event: DevinEvent): unknown {
 }
 
 function eventToolName(event: DevinEvent, fallback: string): string {
-  return event.type === "mcp_tool_call_started" || event.type === "mcp_tool_call"
-    ? (event.tool_name ?? fallback)
-    : fallback;
+  return event.type === "mcp_tool_call_started" ? (event.tool_name ?? fallback) : fallback;
 }
 
 function fileInput(event: DevinEvent): unknown {
   return (
-    event.file_updates?.map((update) => ({ file: update.file_path, action: update.action_type })) ??
-    event.search_commands
+    event.file_updates?.map((update) => ({
+      file: update.file_path,
+      action: update.action_type,
+      ...(update.lines_added === undefined
+        ? {}
+        : { linesAdded: update.lines_added, linesRemoved: update.lines_removed }),
+    })) ?? event.search_commands
   );
 }
 
@@ -99,6 +114,27 @@ function eventOrigin(event: DevinEvent): ToolOrigin {
   if (event.starting_dir === undefined) return { namedAPath: false };
   const folder = event.command && lastFolderCdInto(event.command, event.starting_dir);
   return { path: folder || event.starting_dir, namedAPath: false };
+}
+
+function endsWork(event: DevinEvent): boolean {
+  return (
+    TOOL_END_EVENTS.has(event.type) ||
+    (event.type === "simple_activity_update" && event.enum !== MODEL_STEP_START)
+  );
+}
+
+function stepCosts(event: DevinEvent): Record<string, unknown> | undefined {
+  return event.acu_consumption === undefined
+    ? undefined
+    : { [STEP_ACU_KEY]: event.acu_consumption };
+}
+
+function turnCosts(turn: OpenTurn, session: DevinSession | undefined): Record<string, unknown> {
+  return {
+    ...(turn.acu === undefined ? {} : { [TURN_ACU_KEY]: turn.acu }),
+    ...(session?.acus_consumed === undefined ? {} : { [SESSION_ACU_KEY]: session.acus_consumed }),
+    ...(session?.devin_mode === undefined ? {} : { [DEVIN_MODE_KEY]: session.devin_mode }),
+  };
 }
 
 function replyText(toolInput: unknown): string | undefined {
@@ -124,7 +160,8 @@ export function createTranscriptBuilder(
       agentType: "root",
       runType: run.runType === "chain" ? "root" : run.runType,
       ...(run.toolName === undefined ? {} : { toolName: run.toolName }),
-      ...(run.repository === undefined ? {} : { base: run.repository }),
+      ...(run.repository === undefined ? {} : { base: withoutDevinGitProxy(run.repository) }),
+      ...(run.costs === undefined ? {} : { runSpecific: run.costs }),
     };
   }
 
@@ -171,6 +208,7 @@ export function createTranscriptBuilder(
     runType: ChildRunType,
     inputs: object,
     origin?: ToolOrigin,
+    costs?: Record<string, unknown>,
   ) {
     const id = stableRunId(time, sessionId, key);
     const parent: RunPlace = turn.run;
@@ -183,6 +221,7 @@ export function createTranscriptBuilder(
       runType,
       start: time,
       ...(runType === "tool" ? { toolName: name } : {}),
+      ...(costs === undefined ? {} : { costs }),
     };
     if (newAttributor !== undefined && origin !== undefined) {
       (turn.origins ??= []).push(origin);
@@ -245,21 +284,31 @@ export function createTranscriptBuilder(
     const step = state.events?.modelStep;
     if (step === undefined) return;
     delete state.events?.modelStep;
-    const content = step.thoughts.join("\n\n");
     closeRun(
       step.run,
       turn,
-      time,
-      content ? { outputs: { messages: [{ role: "assistant", content }] } } : {},
+      step.decidedAt ?? time,
+      step.content.length > 0
+        ? { outputs: { messages: [{ role: "assistant", content: step.content }] } }
+        : {},
     );
   }
 
-  function closeEventTurn(startedBy?: number) {
+  function addToolCall(run: OpenRun, args: unknown) {
+    state.events?.modelStep?.content.push({ type: "tool_call", name: run.name, args, id: run.id });
+  }
+
+  function openEventTurn(): OpenTurn | undefined {
+    const turnKey = state.events?.turnKey;
+    return turnKey === undefined ? undefined : state.turns[turnKey];
+  }
+
+  function closeEventTurn() {
     const events = state.events;
-    const turn = events?.turnKey === undefined ? undefined : state.turns[events.turnKey];
+    const turn = openEventTurn();
     if (events?.turnKey === undefined || turn === undefined) return;
-    if (startedBy !== undefined && Date.parse(turn.run.start) > startedBy) return;
     const end = events.lastAt ?? turn.run.start;
+    turn.run.costs = turnCosts(turn, events.session);
     finishModelStep(turn, end);
     finishTurn(events.turnKey, end, undefined);
     delete events.turnKey;
@@ -274,42 +323,46 @@ export function createTranscriptBuilder(
       openTurn(events.turnKey, time, promptText(event.message));
       return;
     }
+    if (event.type === STATUS_EVENT) {
+      if (TURN_END_STATUSES.has(event.enum ?? "")) closeEventTurn();
+      return;
+    }
+    if (openEventTurn() === undefined && endsWork(event)) return;
     const turn = eventTurn(time);
+    const costs = stepCosts(event);
+    if (event.acu_consumption !== undefined) turn.acu = (turn.acu ?? 0) + event.acu_consumption;
     const processKey = event.process_id ?? event.shell_id;
     const startName = TOOL_START_EVENTS[event.type];
     const fileTool = FILE_EVENTS[event.type];
-    if (event.type === "devin_message" && event.message?.trim()) turn.replies.push(event.message);
-    else if (event.type === "devin_thoughts" && event.message)
-      events.modelStep?.thoughts.push(event.message);
+    if (event.type === "devin_message" && event.message?.trim()) {
+      turn.replies.push(event.message);
+      events.modelStep?.content.push({ type: "text", text: event.message });
+    } else if (event.type === "devin_thoughts" && event.message)
+      events.modelStep?.content.push({ type: "thinking", thinking: event.message });
     else if (event.type === "simple_activity_update" && event.enum === MODEL_STEP_START) {
       finishModelStep(turn, time);
       const run = openChild(turn, event.eventId, time, MODEL_RUN_NAME, "llm", {});
-      events.modelStep = { run, thoughts: [] };
-    } else if (event.type === "simple_activity_update" && event.enum === MODEL_STEP_END)
+      events.modelStep = { run, content: [] };
+    } else if (event.type === "simple_activity_update" && event.enum === MODEL_STEP_END) {
+      if (events.modelStep !== undefined) events.modelStep.decidedAt = time;
+    } else if (event.type === "simple_activity_update" && event.enum === ACTIONS_END)
       finishModelStep(turn, time);
-    else if (startName !== undefined && processKey !== undefined)
-      openChild(
+    else if (startName !== undefined && processKey !== undefined) {
+      const input = eventToolInput(event);
+      const run = openChild(
         turn,
         processKey,
         time,
         eventToolName(event, startName),
         "tool",
-        { input: eventToolInput(event) },
+        { input },
         eventOrigin(event),
+        costs,
       );
-    else if (TOOL_END_EVENTS.has(event.type) && processKey !== undefined) {
-      const name = eventToolName(event, "tool");
-      const run =
-        turn.tools[processKey] ??
-        openChild(
-          turn,
-          processKey,
-          time,
-          name,
-          "tool",
-          { input: eventToolInput(event) },
-          eventOrigin(event),
-        );
+      addToolCall(run, input);
+    } else if (TOOL_END_EVENTS.has(event.type) && processKey !== undefined) {
+      const run = turn.tools[processKey];
+      if (run === undefined) return;
       delete turn.tools[processKey];
       const exitCode = String(event.exit_code ?? 0);
       closeRun(run, turn, time, {
@@ -317,36 +370,62 @@ export function createTranscriptBuilder(
         ...(exitCode === "0" ? {} : { error: `exit code ${exitCode}` }),
       });
     } else if (fileTool !== undefined) {
+      const input = fileInput(event);
       const run = openChild(
         turn,
         event.eventId,
         time,
         fileTool,
         "tool",
-        { input: fileInput(event) },
+        { input },
         eventOrigin(event),
+        costs,
       );
+      addToolCall(run, input);
       delete turn.tools[event.eventId];
       closeRun(run, turn, time, { outputs: { output: event.search_result_filenames ?? null } });
+    } else if (event.type === APP_EVENT) {
+      const run = openChild(
+        turn,
+        event.eventId,
+        time,
+        event.app ?? "app",
+        "tool",
+        { input: { actions: event.actions } },
+        undefined,
+        costs,
+      );
+      addToolCall(run, { actions: event.actions });
+      delete turn.tools[event.eventId];
+      closeRun(run, turn, time, { outputs: { output: { url: event.url } } });
     }
   }
 
   function receiveFeedNote(event: string, details: NoteDetails, time: string) {
     const events = (state.events ??= {});
     if (event === EVENT_NOTE && details.event !== undefined) receiveEvent(details.event, time);
-    else if (event === "Stop") events.stopAt = details.time;
-    else if (event === EVENTS_SYNCED_NOTE) {
+    else if (event === SESSION_NOTE && details.session !== undefined)
+      events.session = details.session;
+    else if (SYNC_HOOKS.has(event)) events.syncAt = details.time;
+    else if (event === "Stop") {
+      events.syncAt = details.time;
+      events.stopAt = details.time;
+    } else if (event === EVENTS_SYNCED_NOTE) {
       if (details.cursor !== undefined) events.cursor = details.cursor;
-      if (events.stopAt !== undefined && details.time >= events.stopAt + EVENTS_SETTLE_MS) {
-        closeEventTurn(events.stopAt);
+      const syncAt = events.syncAt;
+      if (syncAt === undefined || details.time < syncAt + EVENTS_SETTLE_MS) return;
+      const gaveUp = details.time - syncAt >= EVENTS_GIVE_UP_MS;
+      if (gaveUp && events.stopAt !== undefined) closeEventTurn();
+      if (openEventTurn() === undefined || gaveUp) {
+        delete events.syncAt;
         delete events.stopAt;
       }
     }
   }
 
   function waitingForEvents(): boolean {
-    const stopAt = state.events?.stopAt;
-    return eventsFeed && stopAt !== undefined && Date.now() - stopAt < EVENTS_GIVE_UP_MS;
+    const syncAt = state.events?.syncAt;
+    return eventsFeed && syncAt !== undefined && Date.now() - syncAt < EVENTS_GIVE_UP_MS;
   }
 
   function receiveNote(note: HookNote) {

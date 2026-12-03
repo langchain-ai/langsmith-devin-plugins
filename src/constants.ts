@@ -21,6 +21,7 @@ export const DEFAULT_API_URL = "https://api.smith.langchain.com";
 export const DEFAULT_PROJECT = "devin";
 export const STATE_FOLDER_NAME = ".langsmith-devin";
 export const GITHUB_LOGIN_MARKER = "github-login.json";
+export const DEVIN_GIT_PROXY_URL = "https://git-manager.devin.ai/proxy/";
 export const CD_PATTERN = /(?:^|[;&|\n(])\s*cd\s+("[^"]*"|'[^']*'|[^\s;&|)]+)/gu;
 
 export const TURN_RUN_NAME = "Devin";
@@ -35,6 +36,8 @@ export const DEVIN_API_FALLBACK_WARNING =
 export const DEVIN_API_KEY_ENV = "DEVIN_API_KEY";
 export const DEVIN_ORG_ID_ENV = "DEVIN_ORG_ID";
 export const DEVIN_API_URL = "https://api.devin.ai/v3beta1";
+export const DEVIN_SESSIONS_API_URL = "https://api.devin.ai/v3";
+export const EVENTS_BACKOFF_MAX_MS = 60_000;
 export const EVENTS_PAGE_SIZE = 100;
 export const EVENT_DETAILS_BATCH = 20;
 export const EVENTS_REQUEST_TIMEOUT_MS = 10_000;
@@ -44,26 +47,45 @@ export const EVENTS_SETTLE_MS = 3_000;
 export const EVENTS_GIVE_UP_MS = 60_000;
 export const EVENT_NOTE = "DevinEvent";
 export const EVENTS_SYNCED_NOTE = "DevinEventsSynced";
+export const SESSION_NOTE = "DevinSession";
+export const SYNC_HOOKS = new Set([
+  "SessionStart",
+  "UserPromptSubmit",
+  "PreToolUse",
+  "PostToolUse",
+]);
+export const STEP_ACU_KEY = "devin_acu";
+export const TURN_ACU_KEY = "devin_turn_acu";
+export const SESSION_ACU_KEY = "devin_session_acu";
+export const DEVIN_MODE_KEY = "devin_mode";
 export const MODEL_RUN_NAME = "Devin model";
 export const MODEL_STEP_START = "deciding_action";
 export const MODEL_STEP_END = "finish_deciding_action";
+export const ACTIONS_END = "finish_executing_actions";
 export const PROMPT_EVENTS = new Set(["initial_user_message", "user_message"]);
 export const TOOL_START_EVENTS: Record<string, string> = {
   shell_process_started: "exec",
   mcp_tool_call_started: "mcp",
   scripted_tools_started: "script",
+  mcp_server_list_started: "mcp_list_servers",
+  mcp_tool_list_started: "mcp_list_tools",
 };
 export const TOOL_END_EVENTS = new Set([
   "shell_process_completed",
   "shell_process_completed_background",
   "mcp_tool_call",
   "scripted_tools",
+  "mcp_server_list",
+  "mcp_tool_list",
 ]);
 export const FILE_EVENTS: Record<string, string> = {
   multi_read_result: "read_files",
   multi_edit_result: "edit_files",
   search_file_commands: "search_files",
 };
+export const APP_EVENT = "active_app_update";
+export const STATUS_EVENT = "status_update";
+export const TURN_END_STATUSES = new Set(["blocked", "finished"]);
 export const TRACED_EVENT_TYPES = new Set([
   ...PROMPT_EVENTS,
   ...Object.keys(TOOL_START_EVENTS),
@@ -72,4 +94,6 @@ export const TRACED_EVENT_TYPES = new Set([
   "devin_message",
   "devin_thoughts",
   "simple_activity_update",
+  APP_EVENT,
+  STATUS_EVENT,
 ]);

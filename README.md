@@ -40,6 +40,8 @@ Add a Devin API key to also read each session's event log, which fills in the fi
 
 A command or file edit inside a git repo is tagged with the repository, branch and commit it worked in, and each turn carries the first repository it touched.
 
+Browser actions and Devin listing its MCP servers and tools show up as tool runs too. Each step carries its cost in ACUs, Devin's billing unit, and each turn carries its own total along with the session's running total and mode.
+
 ## When nothing shows up
 
 - **No traces at all.** Check that the `LANGSMITH_API_KEY` secret exists and that the manifest entry points at it.
@@ -70,5 +72,8 @@ These apply to Devin Cloud, since the Devin CLI and desktop app aren't supported
 - Devin doesn't record model names, token counts or the prompts it sends to its model anywhere a plugin can read
 - Without `DEVIN_API_KEY` the plugin traces from hooks alone, so you lose:
   - The first prompt of a session and a prompt that wakes a sleeping session
-  - Commands that ran before Devin started the plugin
-  - Devin's model steps and its thinking
+  - Commands and whole turns that finished before Devin started the plugin
+  - Devin's model steps, with its thinking and the tool calls each one chose
+  - Browser actions and MCP listings
+  - ACU costs
+- A turn stopped by putting the session to sleep closes only when the session wakes, since the plugin runs on the session's machine and sleeps with it
