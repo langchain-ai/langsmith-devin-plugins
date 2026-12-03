@@ -276,6 +276,22 @@ describe("turning Devin's event log into runs", () => {
     });
   });
 
+  it("closes a stopped turn after the wait when Devin never says it is waiting", () => {
+    const { posts, patches, note, event } = feed();
+    event("initial_user_message", { message: "fix the tests" });
+    event("devin_message", { message: "Stopped early." });
+    note("Stop");
+    note("DevinEventsSynced", { time: START + 10_000 });
+    expect(patches).toEqual([]);
+    note("DevinEventsSynced", { time: START + 70_000 });
+    expect(patches).toEqual([
+      expect.objectContaining({
+        id: posts[0]?.id,
+        outputs: { messages: [{ role: "assistant", content: "Stopped early." }] },
+      }),
+    ]);
+  });
+
   it.each(["UserPromptSubmit", "PreToolUse", "PostToolUse"])(
     "reads the event log after %s, since a turn put to sleep fires no stop",
     (hook) => {
@@ -299,6 +315,14 @@ describe("turning Devin's event log into runs", () => {
         outputs: { messages: [{ role: "assistant", content: "Run 1/20: 299 passed." }] },
       }),
     ]);
+  });
+
+  it("leaves a turn running when the plugin started open after the wait", () => {
+    const { patches, note, event } = feed();
+    event("initial_user_message", { message: "run the long suite" });
+    note("SessionStart");
+    note("DevinEventsSynced", { time: START + 70_000 });
+    expect(patches).toEqual([]);
   });
 
   it("keeps the worker alive until events past the stop arrive, then gives up", () => {

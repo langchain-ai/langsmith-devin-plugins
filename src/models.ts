@@ -98,6 +98,7 @@ export interface OpenModelStep {
 export interface EventsState {
   cursor?: EventsCursor;
   syncAt?: number;
+  stopAt?: number;
   session?: DevinSession;
   turnKey?: string;
   lastAt?: string;

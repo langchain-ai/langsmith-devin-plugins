@@ -24000,16 +24000,22 @@ function createTranscriptBuilder(context, eventsFeed = false, newAttributor) {
       events.session = details.session;
     else if (SYNC_HOOKS.has(event))
       events.syncAt = details.time;
-    else if (event === "Stop")
+    else if (event === "Stop") {
       events.syncAt = details.time;
-    else if (event === EVENTS_SYNCED_NOTE) {
+      events.stopAt = details.time;
+    } else if (event === EVENTS_SYNCED_NOTE) {
       if (details.cursor !== void 0)
         events.cursor = details.cursor;
       const syncAt = events.syncAt;
       if (syncAt === void 0 || details.time < syncAt + EVENTS_SETTLE_MS)
         return;
-      if (openEventTurn() === void 0 || details.time - syncAt >= EVENTS_GIVE_UP_MS)
+      const gaveUp = details.time - syncAt >= EVENTS_GIVE_UP_MS;
+      if (gaveUp && events.stopAt !== void 0)
+        closeEventTurn();
+      if (openEventTurn() === void 0 || gaveUp) {
         delete events.syncAt;
+        delete events.stopAt;
+      }
     }
   }
   function waitingForEvents() {

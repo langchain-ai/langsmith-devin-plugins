@@ -407,13 +407,19 @@ export function createTranscriptBuilder(
     else if (event === SESSION_NOTE && details.session !== undefined)
       events.session = details.session;
     else if (SYNC_HOOKS.has(event)) events.syncAt = details.time;
-    else if (event === "Stop") events.syncAt = details.time;
-    else if (event === EVENTS_SYNCED_NOTE) {
+    else if (event === "Stop") {
+      events.syncAt = details.time;
+      events.stopAt = details.time;
+    } else if (event === EVENTS_SYNCED_NOTE) {
       if (details.cursor !== undefined) events.cursor = details.cursor;
       const syncAt = events.syncAt;
       if (syncAt === undefined || details.time < syncAt + EVENTS_SETTLE_MS) return;
-      if (openEventTurn() === undefined || details.time - syncAt >= EVENTS_GIVE_UP_MS)
+      const gaveUp = details.time - syncAt >= EVENTS_GIVE_UP_MS;
+      if (gaveUp && events.stopAt !== undefined) closeEventTurn();
+      if (openEventTurn() === undefined || gaveUp) {
         delete events.syncAt;
+        delete events.stopAt;
+      }
     }
   }
 
