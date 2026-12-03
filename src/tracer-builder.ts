@@ -1,19 +1,33 @@
 import type {
-  CreateTranscriptBuilder,
+  BuilderContext,
   HookNote,
   TracingMode,
+  TranscriptBuilder,
 } from "@langchain/plugins-base/tracer";
 import type { CodingAgentMetadataOptions } from "@langchain/plugins-base/metadata";
 import {
   CHAT_MESSAGE_PATTERN,
+  EVENT_NOTE,
+  EVENTS_GIVE_UP_MS,
+  EVENTS_SETTLE_MS,
+  EVENTS_SYNCED_NOTE,
   EXIT_CODE_PATTERN,
+  FILE_EVENTS,
   LS_INTEGRATION,
+  MODEL_RUN_NAME,
+  MODEL_STEP_END,
+  MODEL_STEP_START,
   PLUGIN_VERSION,
+  PROMPT_EVENTS,
   REPLY_TOOL_NAME,
+  TOOL_END_EVENTS,
+  TOOL_START_EVENTS,
   TURN_RUN_NAME,
 } from "./constants.js";
 import type {
   BuilderState,
+  ChildRunType,
+  DevinEvent,
   NoteDetails,
   OpenRun,
   OpenTurn,
@@ -24,7 +38,11 @@ import { dottedOrderSegment, stableRunId } from "./utils/ids.js";
 
 function restoredState(saved: unknown): BuilderState {
   const state = saved as Partial<BuilderState> | undefined;
-  return { turnCount: state?.turnCount ?? 0, turns: state?.turns ?? {} };
+  return {
+    turnCount: state?.turnCount ?? 0,
+    turns: state?.turns ?? {},
+    ...(state?.events === undefined ? {} : { events: state.events }),
+  };
 }
 
 function promptText(prompt: string | undefined): string | undefined {
@@ -46,25 +64,47 @@ function toolOutput(response: unknown): unknown {
   return typeof output === "string" ? output : response;
 }
 
+function eventToolInput(event: DevinEvent): unknown {
+  if (event.command !== undefined) return { command: event.command };
+  if (event.script !== undefined) return { script: event.script };
+  return { server: event.server, tool: event.tool_name, input: event.tool_input };
+}
+
+function eventToolName(event: DevinEvent, fallback: string): string {
+  return event.type === "mcp_tool_call_started" || event.type === "mcp_tool_call"
+    ? (event.tool_name ?? fallback)
+    : fallback;
+}
+
+function fileInput(event: DevinEvent): unknown {
+  return (
+    event.file_updates?.map((update) => ({ file: update.file_path, action: update.action_type })) ??
+    event.search_commands
+  );
+}
+
 function replyText(toolInput: unknown): string | undefined {
   const message = (toolInput as { message?: unknown } | undefined)?.message;
   return typeof message === "string" && message.trim() ? message : undefined;
 }
 
-export const createTranscriptBuilder: CreateTranscriptBuilder = (context) => {
+export function createTranscriptBuilder(
+  context: BuilderContext,
+  eventsFeed = false,
+): TranscriptBuilder {
   const { sessionId, savedState, sink } = context;
   const state = restoredState(savedState);
   let mode: TracingMode = context.tracingMode ?? "full";
 
-  function metadata(turn: OpenTurn, toolName?: string): CodingAgentMetadataOptions {
+  function metadata(turn: OpenTurn, run: OpenRun): CodingAgentMetadataOptions {
     return {
       integration: LS_INTEGRATION,
       integrationVersion: PLUGIN_VERSION,
       threadId: sessionId,
       turnNumber: turn.turnNumber,
       agentType: "root",
-      runType: toolName === undefined ? "root" : "tool",
-      ...(toolName === undefined ? {} : { toolName }),
+      runType: run.runType === "chain" ? "root" : run.runType,
+      ...(run.toolName === undefined ? {} : { toolName: run.toolName }),
     };
   }
 
@@ -76,7 +116,7 @@ export const createTranscriptBuilder: CreateTranscriptBuilder = (context) => {
       trace_id: run.traceId,
       dotted_order: run.dottedOrder,
       ...(run.parentId === undefined ? {} : { parent_run_id: run.parentId }),
-      metadata: metadata(turn, run.toolName),
+      metadata: metadata(turn, run),
       tracingMode: mode,
     };
   }
@@ -103,23 +143,34 @@ export const createTranscriptBuilder: CreateTranscriptBuilder = (context) => {
     return turn;
   }
 
-  function openTool(turn: OpenTurn, toolUseId: string, time: string, details: NoteDetails) {
-    const id = stableRunId(time, sessionId, toolUseId);
+  function openChild(
+    turn: OpenTurn,
+    key: string,
+    time: string,
+    name: string,
+    runType: ChildRunType,
+    inputs: object,
+  ) {
+    const id = stableRunId(time, sessionId, key);
     const parent: RunPlace = turn.run;
-    const toolName = details.toolName ?? "tool";
     const run: OpenRun = {
       id,
       traceId: parent.traceId,
       dottedOrder: `${parent.dottedOrder}.${dottedOrderSegment(time, id)}`,
       parentId: parent.id,
-      name: toolName,
-      runType: "tool",
+      name,
+      runType,
       start: time,
-      toolName,
+      ...(runType === "tool" ? { toolName: name } : {}),
     };
-    turn.tools[toolUseId] = run;
-    sink.post({ ...identity(run, turn), start_time: time, inputs: { input: details.toolInput } });
+    if (runType === "tool") turn.tools[key] = run;
+    sink.post({ ...identity(run, turn), start_time: time, inputs });
     return run;
+  }
+
+  function openTool(turn: OpenTurn, toolUseId: string, time: string, details: NoteDetails) {
+    const toolName = details.toolName ?? "tool";
+    return openChild(turn, toolUseId, time, toolName, "tool", { input: details.toolInput });
   }
 
   function finishTool(turn: OpenTurn, time: string, details: NoteDetails) {
@@ -148,10 +199,110 @@ export const createTranscriptBuilder: CreateTranscriptBuilder = (context) => {
     delete state.turns[key];
   }
 
+  function eventTurn(time: string): OpenTurn {
+    const events = (state.events ??= {});
+    const open = events.turnKey === undefined ? undefined : state.turns[events.turnKey];
+    if (open !== undefined) return open;
+    events.turnKey = `events:${time}`;
+    return openTurn(events.turnKey, time, undefined);
+  }
+
+  function finishModelStep(turn: OpenTurn, time: string) {
+    const step = state.events?.modelStep;
+    if (step === undefined) return;
+    delete state.events?.modelStep;
+    const content = step.thoughts.join("\n\n");
+    closeRun(
+      step.run,
+      turn,
+      time,
+      content ? { outputs: { messages: [{ role: "assistant", content }] } } : {},
+    );
+  }
+
+  function closeEventTurn(startedBy?: number) {
+    const events = state.events;
+    const turn = events?.turnKey === undefined ? undefined : state.turns[events.turnKey];
+    if (events?.turnKey === undefined || turn === undefined) return;
+    if (startedBy !== undefined && Date.parse(turn.run.start) > startedBy) return;
+    const end = events.lastAt ?? turn.run.start;
+    finishModelStep(turn, end);
+    finishTurn(events.turnKey, end, undefined);
+    delete events.turnKey;
+  }
+
+  function receiveEvent(event: DevinEvent, time: string) {
+    const events = (state.events ??= {});
+    events.lastAt = time;
+    if (PROMPT_EVENTS.has(event.type)) {
+      closeEventTurn();
+      events.turnKey = `events:${event.eventId}`;
+      openTurn(events.turnKey, time, promptText(event.message));
+      return;
+    }
+    const turn = eventTurn(time);
+    const processKey = event.process_id ?? event.shell_id;
+    const startName = TOOL_START_EVENTS[event.type];
+    const fileTool = FILE_EVENTS[event.type];
+    if (event.type === "devin_message" && event.message?.trim()) turn.replies.push(event.message);
+    else if (event.type === "devin_thoughts" && event.message)
+      events.modelStep?.thoughts.push(event.message);
+    else if (event.type === "simple_activity_update" && event.enum === MODEL_STEP_START) {
+      finishModelStep(turn, time);
+      const run = openChild(turn, event.eventId, time, MODEL_RUN_NAME, "llm", {});
+      events.modelStep = { run, thoughts: [] };
+    } else if (event.type === "simple_activity_update" && event.enum === MODEL_STEP_END)
+      finishModelStep(turn, time);
+    else if (startName !== undefined && processKey !== undefined)
+      openChild(turn, processKey, time, eventToolName(event, startName), "tool", {
+        input: eventToolInput(event),
+      });
+    else if (TOOL_END_EVENTS.has(event.type) && processKey !== undefined) {
+      const name = eventToolName(event, "tool");
+      const run =
+        turn.tools[processKey] ??
+        openChild(turn, processKey, time, name, "tool", { input: eventToolInput(event) });
+      delete turn.tools[processKey];
+      const exitCode = String(event.exit_code ?? 0);
+      closeRun(run, turn, time, {
+        outputs: { output: event.output_trunc },
+        ...(exitCode === "0" ? {} : { error: `exit code ${exitCode}` }),
+      });
+    } else if (fileTool !== undefined) {
+      const run = openChild(turn, event.eventId, time, fileTool, "tool", {
+        input: fileInput(event),
+      });
+      delete turn.tools[event.eventId];
+      closeRun(run, turn, time, { outputs: { output: event.search_result_filenames ?? null } });
+    }
+  }
+
+  function receiveFeedNote(event: string, details: NoteDetails, time: string) {
+    const events = (state.events ??= {});
+    if (event === EVENT_NOTE && details.event !== undefined) receiveEvent(details.event, time);
+    else if (event === "Stop") events.stopAt = details.time;
+    else if (event === EVENTS_SYNCED_NOTE) {
+      if (details.cursor !== undefined) events.cursor = details.cursor;
+      if (events.stopAt !== undefined && details.time >= events.stopAt + EVENTS_SETTLE_MS) {
+        closeEventTurn(events.stopAt);
+        delete events.stopAt;
+      }
+    }
+  }
+
+  function waitingForEvents(): boolean {
+    const stopAt = state.events?.stopAt;
+    return eventsFeed && stopAt !== undefined && Date.now() - stopAt < EVENTS_GIVE_UP_MS;
+  }
+
   function receiveNote(note: HookNote) {
     if (note.tracingMode !== undefined) mode = note.tracingMode;
     const details = (note.details ?? {}) as unknown as NoteDetails;
     const time = new Date(details.time).toISOString();
+    if (eventsFeed) {
+      receiveFeedNote(note.event, details, time);
+      return;
+    }
     const key = details.promptId ?? sessionId;
     const turn = () => state.turns[key] ?? openTurn(key, time, undefined);
     switch (note.event) {
@@ -179,7 +330,7 @@ export const createTranscriptBuilder: CreateTranscriptBuilder = (context) => {
     readLine: () => undefined,
     receiveNote,
     transcripts: () => [],
-    turnOpen: () => false,
+    turnOpen: waitingForEvents,
     state: () => state,
   };
-};
+}

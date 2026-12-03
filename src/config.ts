@@ -7,6 +7,8 @@ import {
   API_URL_ENV,
   DEFAULT_API_URL,
   DEFAULT_PROJECT,
+  DEVIN_API_KEY_ENV,
+  DEVIN_ORG_ID_ENV,
   PLUGIN_DATA_ENV,
   PROJECT_ENV,
   STATE_FOLDER_NAME,
@@ -16,11 +18,14 @@ import type { Settings } from "./models.js";
 export function readSettings(env: NodeJS.ProcessEnv): Settings | undefined {
   const apiKey = env[API_KEY_ENV]?.trim();
   if (!apiKey) return undefined;
+  const devinApiKey = env[DEVIN_API_KEY_ENV]?.trim();
+  const devinOrgId = env[DEVIN_ORG_ID_ENV]?.trim();
   return {
     apiKey,
     apiUrl: env[API_URL_ENV]?.trim() || DEFAULT_API_URL,
     project: env[PROJECT_ENV]?.trim() || DEFAULT_PROJECT,
     stateFolder: env[PLUGIN_DATA_ENV]?.trim() || join(homedir(), STATE_FOLDER_NAME),
+    ...(devinApiKey && devinOrgId ? { devin: { apiKey: devinApiKey, orgId: devinOrgId } } : {}),
   };
 }
 

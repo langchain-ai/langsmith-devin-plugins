@@ -1,15 +1,31 @@
 import { text } from "node:stream/consumers";
 import { launchDetachedWorker } from "@langchain/plugins-base/plugin";
-import { sendHookNote, startTracerWorker, tracerPaths } from "@langchain/plugins-base/tracer";
+import {
+  sendHookNote,
+  startTracerWorker,
+  tracerPaths,
+  type TranscriptBuilder,
+} from "@langchain/plugins-base/tracer";
 import { readSettings, writerOptions } from "./config.js";
 import {
+  DEVIN_API_FALLBACK_WARNING,
   HOOK_EVENTS,
   HOOK_WARNING_PREFIX,
   LS_INTEGRATION,
   PLUGIN_VERSION,
   WORKER_ARG,
 } from "./constants.js";
-import type { DevinHookInput, HookEvent, NoteDetails } from "./models.js";
+import { devinRejectsKey } from "./devin-events-api.js";
+import { startEventsPoller } from "./events-poller.js";
+import type {
+  BuilderState,
+  DevinApi,
+  DevinHookInput,
+  HookEvent,
+  NoteDetails,
+  SendNote,
+  Settings,
+} from "./models.js";
 import { createTranscriptBuilder } from "./tracer-builder.js";
 
 function noteDetails(input: DevinHookInput): NoteDetails {
@@ -25,6 +41,10 @@ function noteDetails(input: DevinHookInput): NoteDetails {
   };
 }
 
+export function noteEvent(event: HookEvent, settings: Settings): string {
+  return event === "SessionEnd" && settings.devin !== undefined ? "Stop" : event;
+}
+
 async function sendNote(event: HookEvent): Promise<void> {
   const input = JSON.parse(await text(process.stdin)) as DevinHookInput;
   const settings = readSettings(process.env);
@@ -34,7 +54,7 @@ async function sendNote(event: HookEvent): Promise<void> {
   sendHookNote(
     {
       integration: LS_INTEGRATION,
-      event,
+      event: noteEvent(event, settings),
       sessionId: input.session_id,
       details: noteDetails(input),
       writer: writerOptions(settings),
@@ -58,15 +78,48 @@ export const NOTE_HANDLERS = Object.fromEntries(
   HOOK_EVENTS.map((event) => [event, () => sendNote(event)]),
 ) as Record<HookEvent, () => Promise<void>>;
 
+function sendWorkerNote(settings: Settings): SendNote {
+  const paths = tracerPaths(settings.stateFolder);
+  return (sessionId, event, details) =>
+    sendHookNote(
+      { integration: LS_INTEGRATION, event, sessionId, details, writer: writerOptions(settings) },
+      { paths, version: PLUGIN_VERSION, startWorker: () => undefined },
+    );
+}
+
+export async function workingDevinApi(
+  settings: Settings,
+  log: (line: string) => void,
+): Promise<DevinApi | undefined> {
+  if (settings.devin === undefined) return undefined;
+  if (!(await devinRejectsKey(settings.devin))) return settings.devin;
+  log(DEVIN_API_FALLBACK_WARNING);
+  return undefined;
+}
+
 export async function runTracerWorker(): Promise<void> {
   const settings = readSettings(process.env);
   if (settings === undefined) return;
+  const builders = new Map<string, TranscriptBuilder>();
+  const states = () =>
+    new Map([...builders].map(([id, builder]) => [id, builder.state() as BuilderState]));
+  const log = (line: string) => process.stderr.write(`${HOOK_WARNING_PREFIX}${line}\n`);
+  const devin = await workingDevinApi(settings, log);
+  const stopPoller =
+    devin === undefined
+      ? undefined
+      : startEventsPoller(devin, states, sendWorkerNote(settings), log);
   await startTracerWorker({
     agentStateFolder: settings.stateFolder,
     integration: LS_INTEGRATION,
     version: PLUGIN_VERSION,
     credentials: writerOptions(settings),
-    createBuilder: createTranscriptBuilder,
+    createBuilder: (context) => {
+      const builder = createTranscriptBuilder(context, devin !== undefined);
+      builders.set(context.sessionId, builder);
+      return builder;
+    },
     readLegacySessions: () => [],
   });
+  stopPoller?.();
 }

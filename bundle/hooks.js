@@ -21568,6 +21568,48 @@ var REPLY_TOOL_NAME = "message_user";
 var CHAT_MESSAGE_PATTERN = /^<received_chat_message\b[^>]*>([\s\S]*)<\/received_chat_message>$/u;
 var EXIT_CODE_PATTERN = /(?:^|\n)Exit code: (-?\d+)\s*$/u;
 var HOOK_WARNING_PREFIX = "langsmith-devin: ";
+var DEVIN_API_FALLBACK_WARNING = "could not read Devin's API with DEVIN_API_KEY and DEVIN_ORG_ID, so this worker traces from hooks only";
+var DEVIN_API_KEY_ENV = "DEVIN_API_KEY";
+var DEVIN_ORG_ID_ENV = "DEVIN_ORG_ID";
+var DEVIN_API_URL = "https://api.devin.ai/v3beta1";
+var EVENTS_PAGE_SIZE = 100;
+var EVENT_DETAILS_BATCH = 20;
+var EVENTS_REQUEST_TIMEOUT_MS = 1e4;
+var DEVIN_KEY_REJECTED_STATUSES = /* @__PURE__ */ new Set([401, 403, 404]);
+var EVENTS_POLL_MS = 2e3;
+var EVENTS_SETTLE_MS = 3e3;
+var EVENTS_GIVE_UP_MS = 6e4;
+var EVENT_NOTE = "DevinEvent";
+var EVENTS_SYNCED_NOTE = "DevinEventsSynced";
+var MODEL_RUN_NAME = "Devin model";
+var MODEL_STEP_START = "deciding_action";
+var MODEL_STEP_END = "finish_deciding_action";
+var PROMPT_EVENTS = /* @__PURE__ */ new Set(["initial_user_message", "user_message"]);
+var TOOL_START_EVENTS = {
+  shell_process_started: "exec",
+  mcp_tool_call_started: "mcp",
+  scripted_tools_started: "script"
+};
+var TOOL_END_EVENTS = /* @__PURE__ */ new Set([
+  "shell_process_completed",
+  "shell_process_completed_background",
+  "mcp_tool_call",
+  "scripted_tools"
+]);
+var FILE_EVENTS = {
+  multi_read_result: "read_files",
+  multi_edit_result: "edit_files",
+  search_file_commands: "search_files"
+};
+var TRACED_EVENT_TYPES = /* @__PURE__ */ new Set([
+  ...PROMPT_EVENTS,
+  ...Object.keys(TOOL_START_EVENTS),
+  ...TOOL_END_EVENTS,
+  ...Object.keys(FILE_EVENTS),
+  "devin_message",
+  "devin_thoughts",
+  "simple_activity_update"
+]);
 
 // dist/src/tracer-hooks.js
 import { text } from "node:stream/consumers";
@@ -22998,11 +23040,14 @@ function readSettings(env) {
   const apiKey = env[API_KEY_ENV]?.trim();
   if (!apiKey)
     return void 0;
+  const devinApiKey = env[DEVIN_API_KEY_ENV]?.trim();
+  const devinOrgId = env[DEVIN_ORG_ID_ENV]?.trim();
   return {
     apiKey,
     apiUrl: env[API_URL_ENV]?.trim() || DEFAULT_API_URL2,
     project: env[PROJECT_ENV]?.trim() || DEFAULT_PROJECT,
-    stateFolder: env[PLUGIN_DATA_ENV]?.trim() || join24(homedir2(), STATE_FOLDER_NAME)
+    stateFolder: env[PLUGIN_DATA_ENV]?.trim() || join24(homedir2(), STATE_FOLDER_NAME),
+    ...devinApiKey && devinOrgId ? { devin: { apiKey: devinApiKey, orgId: devinOrgId } } : {}
   };
 }
 function writerOptions(settings) {
@@ -23013,6 +23058,109 @@ function writerOptions(settings) {
     redact: true,
     storageRoot: tracerPaths(settings.stateFolder).folder
   };
+}
+
+// dist/src/devin-events-api.js
+async function getJson(api, url) {
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${api.apiKey}` },
+    signal: AbortSignal.timeout(EVENTS_REQUEST_TIMEOUT_MS)
+  });
+  if (!response.ok)
+    throw new Error(`Devin's API answered HTTP ${response.status}`);
+  return await response.json();
+}
+async function devinRejectsKey(api) {
+  try {
+    const response = await fetch(`${DEVIN_API_URL}/organizations/${api.orgId}/sessions?first=1`, {
+      headers: { Authorization: `Bearer ${api.apiKey}` },
+      signal: AbortSignal.timeout(EVENTS_REQUEST_TIMEOUT_MS)
+    });
+    return DEVIN_KEY_REJECTED_STATUSES.has(response.status);
+  } catch {
+    return false;
+  }
+}
+async function listEvents(api, base, since) {
+  const listed = [];
+  let after;
+  do {
+    const query = new URLSearchParams({
+      first: String(EVENTS_PAGE_SIZE),
+      created_after: String(since)
+    });
+    if (after !== void 0)
+      query.set("after", after);
+    const page = await getJson(api, `${base}?${query}`);
+    listed.push(...page.items);
+    after = page.has_next_page ? page.end_cursor ?? void 0 : void 0;
+  } while (after !== void 0);
+  return listed;
+}
+async function fetchEventsSince(api, sessionId, since) {
+  const base = `${DEVIN_API_URL}/organizations/${api.orgId}/sessions/${sessionId}/events`;
+  const wanted = (await listEvents(api, base, since)).filter((item) => TRACED_EVENT_TYPES.has(item.event_type));
+  const details = /* @__PURE__ */ new Map();
+  for (let start = 0; start < wanted.length; start += EVENT_DETAILS_BATCH) {
+    const ids = wanted.slice(start, start + EVENT_DETAILS_BATCH).map((item) => item.event_id);
+    const query = new URLSearchParams(ids.map((id) => ["event_ids", id]));
+    const page = await getJson(api, `${base}/details?${query}`);
+    for (const item of page.items)
+      details.set(item.event_id, item);
+  }
+  return wanted.flatMap((item) => {
+    const found = details.get(item.event_id);
+    if (found === void 0)
+      return [];
+    const event = { ...found.contents, eventId: item.event_id, createdAt: item.created_at };
+    return [{ ...event, type: item.event_type }];
+  });
+}
+
+// dist/src/events-poller.js
+function advance(cursor, events) {
+  const since = Math.max(cursor.since, ...events.map((event) => event.createdAt));
+  const earlier = since === cursor.since ? cursor.seen : [];
+  const latest = events.filter((event) => event.createdAt === since).map((event) => event.eventId);
+  return { since, seen: [...earlier, ...latest] };
+}
+function eventTime(event) {
+  const parsed = event.timestamp === void 0 ? Number.NaN : Date.parse(event.timestamp);
+  return Number.isNaN(parsed) ? event.createdAt * 1e3 : parsed;
+}
+function startEventsPoller(api, sessions, send, log) {
+  const busy = /* @__PURE__ */ new Set();
+  const cursors = /* @__PURE__ */ new Map();
+  const syncedStops = /* @__PURE__ */ new Map();
+  async function poll(sessionId, state) {
+    const stopAt = state.events?.stopAt;
+    if (stopAt === void 0 || syncedStops.get(sessionId) === stopAt)
+      return;
+    if (busy.has(sessionId) || Date.now() < stopAt + EVENTS_SETTLE_MS)
+      return;
+    busy.add(sessionId);
+    const startedAt = Date.now();
+    try {
+      const cursor = cursors.get(sessionId) ?? state.events?.cursor ?? { since: 0, seen: [] };
+      const fetched = await fetchEventsSince(api, sessionId, cursor.since);
+      const events = fetched.filter((event) => !cursor.seen.includes(event.eventId));
+      const next = advance(cursor, events);
+      for (const event of events)
+        send(sessionId, EVENT_NOTE, { time: eventTime(event), event });
+      send(sessionId, EVENTS_SYNCED_NOTE, { time: startedAt, cursor: next });
+      cursors.set(sessionId, next);
+      syncedStops.set(sessionId, stopAt);
+    } catch (error) {
+      log(`could not read Devin's events for ${sessionId}: ${error}`);
+    } finally {
+      busy.delete(sessionId);
+    }
+  }
+  const timer = setInterval(() => {
+    for (const [sessionId, state] of sessions())
+      void poll(sessionId, state);
+  }, EVENTS_POLL_MS);
+  return () => clearInterval(timer);
 }
 
 // dist/src/utils/ids.js
@@ -23030,7 +23178,11 @@ function dottedOrderSegment2(time, runId) {
 // dist/src/tracer-builder.js
 function restoredState(saved) {
   const state = saved;
-  return { turnCount: state?.turnCount ?? 0, turns: state?.turns ?? {} };
+  return {
+    turnCount: state?.turnCount ?? 0,
+    turns: state?.turns ?? {},
+    ...state?.events === void 0 ? {} : { events: state.events }
+  };
 }
 function promptText(prompt) {
   const trimmed = prompt?.trim();
@@ -23051,23 +23203,36 @@ function toolOutput(response) {
   const output = response?.output;
   return typeof output === "string" ? output : response;
 }
+function eventToolInput(event) {
+  if (event.command !== void 0)
+    return { command: event.command };
+  if (event.script !== void 0)
+    return { script: event.script };
+  return { server: event.server, tool: event.tool_name, input: event.tool_input };
+}
+function eventToolName(event, fallback) {
+  return event.type === "mcp_tool_call_started" || event.type === "mcp_tool_call" ? event.tool_name ?? fallback : fallback;
+}
+function fileInput(event) {
+  return event.file_updates?.map((update) => ({ file: update.file_path, action: update.action_type })) ?? event.search_commands;
+}
 function replyText(toolInput) {
   const message = toolInput?.message;
   return typeof message === "string" && message.trim() ? message : void 0;
 }
-var createTranscriptBuilder = (context) => {
+function createTranscriptBuilder(context, eventsFeed = false) {
   const { sessionId, savedState, sink } = context;
   const state = restoredState(savedState);
   let mode = context.tracingMode ?? "full";
-  function metadata(turn, toolName) {
+  function metadata(turn, run) {
     return {
       integration: LS_INTEGRATION,
       integrationVersion: PLUGIN_VERSION,
       threadId: sessionId,
       turnNumber: turn.turnNumber,
       agentType: "root",
-      runType: toolName === void 0 ? "root" : "tool",
-      ...toolName === void 0 ? {} : { toolName }
+      runType: run.runType === "chain" ? "root" : run.runType,
+      ...run.toolName === void 0 ? {} : { toolName: run.toolName }
     };
   }
   function identity(run, turn) {
@@ -23078,7 +23243,7 @@ var createTranscriptBuilder = (context) => {
       trace_id: run.traceId,
       dotted_order: run.dottedOrder,
       ...run.parentId === void 0 ? {} : { parent_run_id: run.parentId },
-      metadata: metadata(turn, run.toolName),
+      metadata: metadata(turn, run),
       tracingMode: mode
     };
   }
@@ -23102,23 +23267,27 @@ var createTranscriptBuilder = (context) => {
     sink.post({ ...identity(run, turn), start_time: time, inputs: { messages } });
     return turn;
   }
-  function openTool(turn, toolUseId, time, details) {
-    const id = stableRunId(time, sessionId, toolUseId);
+  function openChild(turn, key, time, name, runType, inputs) {
+    const id = stableRunId(time, sessionId, key);
     const parent = turn.run;
-    const toolName = details.toolName ?? "tool";
     const run = {
       id,
       traceId: parent.traceId,
       dottedOrder: `${parent.dottedOrder}.${dottedOrderSegment2(time, id)}`,
       parentId: parent.id,
-      name: toolName,
-      runType: "tool",
+      name,
+      runType,
       start: time,
-      toolName
+      ...runType === "tool" ? { toolName: name } : {}
     };
-    turn.tools[toolUseId] = run;
-    sink.post({ ...identity(run, turn), start_time: time, inputs: { input: details.toolInput } });
+    if (runType === "tool")
+      turn.tools[key] = run;
+    sink.post({ ...identity(run, turn), start_time: time, inputs });
     return run;
+  }
+  function openTool(turn, toolUseId, time, details) {
+    const toolName = details.toolName ?? "tool";
+    return openChild(turn, toolUseId, time, toolName, "tool", { input: details.toolInput });
   }
   function finishTool(turn, time, details) {
     if (details.toolName === REPLY_TOOL_NAME) {
@@ -23147,11 +23316,106 @@ var createTranscriptBuilder = (context) => {
     closeRun(turn.run, turn, time, { outputs: { messages } });
     delete state.turns[key];
   }
+  function eventTurn(time) {
+    const events = state.events ??= {};
+    const open4 = events.turnKey === void 0 ? void 0 : state.turns[events.turnKey];
+    if (open4 !== void 0)
+      return open4;
+    events.turnKey = `events:${time}`;
+    return openTurn(events.turnKey, time, void 0);
+  }
+  function finishModelStep(turn, time) {
+    const step = state.events?.modelStep;
+    if (step === void 0)
+      return;
+    delete state.events?.modelStep;
+    const content = step.thoughts.join("\n\n");
+    closeRun(step.run, turn, time, content ? { outputs: { messages: [{ role: "assistant", content }] } } : {});
+  }
+  function closeEventTurn(startedBy) {
+    const events = state.events;
+    const turn = events?.turnKey === void 0 ? void 0 : state.turns[events.turnKey];
+    if (events?.turnKey === void 0 || turn === void 0)
+      return;
+    if (startedBy !== void 0 && Date.parse(turn.run.start) > startedBy)
+      return;
+    const end = events.lastAt ?? turn.run.start;
+    finishModelStep(turn, end);
+    finishTurn(events.turnKey, end, void 0);
+    delete events.turnKey;
+  }
+  function receiveEvent(event, time) {
+    const events = state.events ??= {};
+    events.lastAt = time;
+    if (PROMPT_EVENTS.has(event.type)) {
+      closeEventTurn();
+      events.turnKey = `events:${event.eventId}`;
+      openTurn(events.turnKey, time, promptText(event.message));
+      return;
+    }
+    const turn = eventTurn(time);
+    const processKey = event.process_id ?? event.shell_id;
+    const startName = TOOL_START_EVENTS[event.type];
+    const fileTool = FILE_EVENTS[event.type];
+    if (event.type === "devin_message" && event.message?.trim())
+      turn.replies.push(event.message);
+    else if (event.type === "devin_thoughts" && event.message)
+      events.modelStep?.thoughts.push(event.message);
+    else if (event.type === "simple_activity_update" && event.enum === MODEL_STEP_START) {
+      finishModelStep(turn, time);
+      const run = openChild(turn, event.eventId, time, MODEL_RUN_NAME, "llm", {});
+      events.modelStep = { run, thoughts: [] };
+    } else if (event.type === "simple_activity_update" && event.enum === MODEL_STEP_END)
+      finishModelStep(turn, time);
+    else if (startName !== void 0 && processKey !== void 0)
+      openChild(turn, processKey, time, eventToolName(event, startName), "tool", {
+        input: eventToolInput(event)
+      });
+    else if (TOOL_END_EVENTS.has(event.type) && processKey !== void 0) {
+      const name = eventToolName(event, "tool");
+      const run = turn.tools[processKey] ?? openChild(turn, processKey, time, name, "tool", { input: eventToolInput(event) });
+      delete turn.tools[processKey];
+      const exitCode = String(event.exit_code ?? 0);
+      closeRun(run, turn, time, {
+        outputs: { output: event.output_trunc },
+        ...exitCode === "0" ? {} : { error: `exit code ${exitCode}` }
+      });
+    } else if (fileTool !== void 0) {
+      const run = openChild(turn, event.eventId, time, fileTool, "tool", {
+        input: fileInput(event)
+      });
+      delete turn.tools[event.eventId];
+      closeRun(run, turn, time, { outputs: { output: event.search_result_filenames ?? null } });
+    }
+  }
+  function receiveFeedNote(event, details, time) {
+    const events = state.events ??= {};
+    if (event === EVENT_NOTE && details.event !== void 0)
+      receiveEvent(details.event, time);
+    else if (event === "Stop")
+      events.stopAt = details.time;
+    else if (event === EVENTS_SYNCED_NOTE) {
+      if (details.cursor !== void 0)
+        events.cursor = details.cursor;
+      if (events.stopAt !== void 0 && details.time >= events.stopAt + EVENTS_SETTLE_MS) {
+        closeEventTurn(events.stopAt);
+        delete events.stopAt;
+      }
+    }
+  }
+  function waitingForEvents() {
+    const stopAt = state.events?.stopAt;
+    return eventsFeed && stopAt !== void 0 && Date.now() - stopAt < EVENTS_GIVE_UP_MS;
+  }
   function receiveNote(note) {
     if (note.tracingMode !== void 0)
       mode = note.tracingMode;
     const details = note.details ?? {};
     const time = new Date(details.time).toISOString();
+    if (eventsFeed) {
+      receiveFeedNote(note.event, details, time);
+      return;
+    }
     const key = details.promptId ?? sessionId;
     const turn = () => state.turns[key] ?? openTurn(key, time, void 0);
     switch (note.event) {
@@ -23180,10 +23444,10 @@ var createTranscriptBuilder = (context) => {
     readLine: () => void 0,
     receiveNote,
     transcripts: () => [],
-    turnOpen: () => false,
+    turnOpen: waitingForEvents,
     state: () => state
   };
-};
+}
 
 // dist/src/tracer-hooks.js
 function noteDetails(input) {
@@ -23198,6 +23462,9 @@ function noteDetails(input) {
     lastAssistantMessage: input.last_assistant_message
   };
 }
+function noteEvent(event, settings) {
+  return event === "SessionEnd" && settings.devin !== void 0 ? "Stop" : event;
+}
 async function sendNote(event) {
   const input = JSON.parse(await text(process.stdin));
   const settings = readSettings(process.env);
@@ -23207,7 +23474,7 @@ async function sendNote(event) {
   let launch;
   sendHookNote({
     integration: LS_INTEGRATION,
-    event,
+    event: noteEvent(event, settings),
     sessionId: input.session_id,
     details: noteDetails(input),
     writer: writerOptions(settings)
@@ -23224,18 +23491,41 @@ async function sendNote(event) {
   await launch;
 }
 var NOTE_HANDLERS = Object.fromEntries(HOOK_EVENTS.map((event) => [event, () => sendNote(event)]));
+function sendWorkerNote(settings) {
+  const paths = tracerPaths(settings.stateFolder);
+  return (sessionId, event, details) => sendHookNote({ integration: LS_INTEGRATION, event, sessionId, details, writer: writerOptions(settings) }, { paths, version: PLUGIN_VERSION, startWorker: () => void 0 });
+}
+async function workingDevinApi(settings, log) {
+  if (settings.devin === void 0)
+    return void 0;
+  if (!await devinRejectsKey(settings.devin))
+    return settings.devin;
+  log(DEVIN_API_FALLBACK_WARNING);
+  return void 0;
+}
 async function runTracerWorker() {
   const settings = readSettings(process.env);
   if (settings === void 0)
     return;
+  const builders = /* @__PURE__ */ new Map();
+  const states = () => new Map([...builders].map(([id, builder]) => [id, builder.state()]));
+  const log = (line) => process.stderr.write(`${HOOK_WARNING_PREFIX}${line}
+`);
+  const devin = await workingDevinApi(settings, log);
+  const stopPoller = devin === void 0 ? void 0 : startEventsPoller(devin, states, sendWorkerNote(settings), log);
   await startTracerWorker({
     agentStateFolder: settings.stateFolder,
     integration: LS_INTEGRATION,
     version: PLUGIN_VERSION,
     credentials: writerOptions(settings),
-    createBuilder: createTranscriptBuilder,
+    createBuilder: (context) => {
+      const builder = createTranscriptBuilder(context, devin !== void 0);
+      builders.set(context.sessionId, builder);
+      return builder;
+    },
     readLegacySessions: () => []
   });
+  stopPoller?.();
 }
 
 // dist/src/hooks/dispatch.js
