@@ -155,6 +155,18 @@ describe("starting a hook from the compressed build", () => {
     expect(readdirSync(join(root, "data/runtime"))).toEqual([`${EXECUTABLE}-0.1.0`]);
   });
 
+  it("does not unpack again when another hook finished just before it claimed the unpack", () => {
+    const { root, tools } = plugin(LINUX);
+    const build = join(root, "data/runtime", `${EXECUTABLE}-0.1.0`);
+    stub(
+      tools,
+      "ln",
+      `mkdir -p "${join(root, "data/runtime")}"; cp "${join(root, "build", EXECUTABLE)}" "${build}"; exec /bin/ln "$@"`,
+    );
+    expect(launch(root).stdout).toBe(ran("linux"));
+    expect(unpacks(root)).toBe(0);
+  });
+
   it("exits cleanly when there is neither a build nor node", () => {
     const { root } = plugin(LINUX, { checksum: "0".repeat(64) });
     const result = launch(root);
