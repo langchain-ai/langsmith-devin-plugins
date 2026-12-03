@@ -20,6 +20,8 @@ export const PLUGIN_DATA_ENV = "PLUGIN_DATA";
 export const DEFAULT_API_URL = "https://api.smith.langchain.com";
 export const DEFAULT_PROJECT = "devin";
 export const STATE_FOLDER_NAME = ".langsmith-devin";
+export const GITHUB_LOGIN_MARKER = "github-login.json";
+export const CD_PATTERN = /(?:^|[;&|\n(])\s*cd\s+("[^"]*"|'[^']*'|[^\s;&|)]+)/gu;
 
 export const TURN_RUN_NAME = "Devin";
 export const REPLY_TOOL_NAME = "message_user";

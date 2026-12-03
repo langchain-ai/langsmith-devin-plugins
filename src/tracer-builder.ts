@@ -4,6 +4,7 @@ import type {
   TracingMode,
   TranscriptBuilder,
 } from "@langchain/plugins-base/tracer";
+import type { RepositoryAttributor } from "@langchain/plugins-base/git";
 import type { CodingAgentMetadataOptions } from "@langchain/plugins-base/metadata";
 import {
   CHAT_MESSAGE_PATTERN,
@@ -32,9 +33,11 @@ import type {
   OpenRun,
   OpenTurn,
   RunPlace,
+  ToolOrigin,
   ToolResponse,
 } from "./models.js";
 import { dottedOrderSegment, stableRunId } from "./utils/ids.js";
+import { lastFolderCdInto } from "./utils/paths.js";
 
 function restoredState(saved: unknown): BuilderState {
   const state = saved as Partial<BuilderState> | undefined;
@@ -83,6 +86,21 @@ function fileInput(event: DevinEvent): unknown {
   );
 }
 
+function hookOrigin(details: NoteDetails): ToolOrigin {
+  const filePath = (details.toolInput as { file_path?: unknown } | undefined)?.file_path;
+  return typeof filePath === "string"
+    ? { path: filePath, namedAPath: true, ...(details.cwd ? { cwd: details.cwd } : {}) }
+    : { namedAPath: false, ...(details.cwd ? { path: details.cwd, cwd: details.cwd } : {}) };
+}
+
+function eventOrigin(event: DevinEvent): ToolOrigin {
+  const filePath = event.file_updates?.find((update) => update.file_path)?.file_path;
+  if (filePath !== undefined) return { path: filePath, namedAPath: true };
+  if (event.starting_dir === undefined) return { namedAPath: false };
+  const folder = event.command && lastFolderCdInto(event.command, event.starting_dir);
+  return { path: folder || event.starting_dir, namedAPath: false };
+}
+
 function replyText(toolInput: unknown): string | undefined {
   const message = (toolInput as { message?: unknown } | undefined)?.message;
   return typeof message === "string" && message.trim() ? message : undefined;
@@ -91,6 +109,7 @@ function replyText(toolInput: unknown): string | undefined {
 export function createTranscriptBuilder(
   context: BuilderContext,
   eventsFeed = false,
+  attributor?: RepositoryAttributor,
 ): TranscriptBuilder {
   const { sessionId, savedState, sink } = context;
   const state = restoredState(savedState);
@@ -105,6 +124,7 @@ export function createTranscriptBuilder(
       agentType: "root",
       runType: run.runType === "chain" ? "root" : run.runType,
       ...(run.toolName === undefined ? {} : { toolName: run.toolName }),
+      ...(run.repository === undefined ? {} : { base: run.repository }),
     };
   }
 
@@ -150,6 +170,7 @@ export function createTranscriptBuilder(
     name: string,
     runType: ChildRunType,
     inputs: object,
+    origin?: ToolOrigin,
   ) {
     const id = stableRunId(time, sessionId, key);
     const parent: RunPlace = turn.run;
@@ -163,6 +184,10 @@ export function createTranscriptBuilder(
       start: time,
       ...(runType === "tool" ? { toolName: name } : {}),
     };
+    if (attributor !== undefined && origin !== undefined) {
+      (turn.origins ??= []).push(origin);
+      run.repository = attributor.toolMetadata(undefined, origin);
+    }
     if (runType === "tool") turn.tools[key] = run;
     sink.post({ ...identity(run, turn), start_time: time, inputs });
     return run;
@@ -170,7 +195,15 @@ export function createTranscriptBuilder(
 
   function openTool(turn: OpenTurn, toolUseId: string, time: string, details: NoteDetails) {
     const toolName = details.toolName ?? "tool";
-    return openChild(turn, toolUseId, time, toolName, "tool", { input: details.toolInput });
+    return openChild(
+      turn,
+      toolUseId,
+      time,
+      toolName,
+      "tool",
+      { input: details.toolInput },
+      hookOrigin(details),
+    );
   }
 
   function finishTool(turn: OpenTurn, time: string, details: NoteDetails) {
@@ -195,6 +228,7 @@ export function createTranscriptBuilder(
     for (const tool of Object.values(turn.tools)) closeRun(tool, turn, time);
     const reply = lastMessage?.trim() || turn.replies.join("\n\n");
     const messages = reply ? [{ role: "assistant", content: reply }] : [];
+    turn.run.repository = attributor?.turnMetadata(undefined, undefined, turn.origins ?? []);
     closeRun(turn.run, turn, time, { outputs: { messages } });
     delete state.turns[key];
   }
@@ -254,14 +288,28 @@ export function createTranscriptBuilder(
     } else if (event.type === "simple_activity_update" && event.enum === MODEL_STEP_END)
       finishModelStep(turn, time);
     else if (startName !== undefined && processKey !== undefined)
-      openChild(turn, processKey, time, eventToolName(event, startName), "tool", {
-        input: eventToolInput(event),
-      });
+      openChild(
+        turn,
+        processKey,
+        time,
+        eventToolName(event, startName),
+        "tool",
+        { input: eventToolInput(event) },
+        eventOrigin(event),
+      );
     else if (TOOL_END_EVENTS.has(event.type) && processKey !== undefined) {
       const name = eventToolName(event, "tool");
       const run =
         turn.tools[processKey] ??
-        openChild(turn, processKey, time, name, "tool", { input: eventToolInput(event) });
+        openChild(
+          turn,
+          processKey,
+          time,
+          name,
+          "tool",
+          { input: eventToolInput(event) },
+          eventOrigin(event),
+        );
       delete turn.tools[processKey];
       const exitCode = String(event.exit_code ?? 0);
       closeRun(run, turn, time, {
@@ -269,9 +317,15 @@ export function createTranscriptBuilder(
         ...(exitCode === "0" ? {} : { error: `exit code ${exitCode}` }),
       });
     } else if (fileTool !== undefined) {
-      const run = openChild(turn, event.eventId, time, fileTool, "tool", {
-        input: fileInput(event),
-      });
+      const run = openChild(
+        turn,
+        event.eventId,
+        time,
+        fileTool,
+        "tool",
+        { input: fileInput(event) },
+        eventOrigin(event),
+      );
       delete turn.tools[event.eventId];
       closeRun(run, turn, time, { outputs: { output: event.search_result_filenames ?? null } });
     }

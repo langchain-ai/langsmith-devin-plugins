@@ -1,4 +1,6 @@
+import { join } from "node:path";
 import { text } from "node:stream/consumers";
+import { createRepositoryAttributor } from "@langchain/plugins-base/git";
 import { launchDetachedWorker } from "@langchain/plugins-base/plugin";
 import {
   sendHookNote,
@@ -9,6 +11,7 @@ import {
 import { readSettings, writerOptions } from "./config.js";
 import {
   DEVIN_API_FALLBACK_WARNING,
+  GITHUB_LOGIN_MARKER,
   HOOK_EVENTS,
   HOOK_WARNING_PREFIX,
   LS_INTEGRATION,
@@ -38,6 +41,7 @@ function noteDetails(input: DevinHookInput): NoteDetails {
     toolUseId: input.tool_use_id,
     toolResponse: input.tool_response,
     lastAssistantMessage: input.last_assistant_message,
+    cwd: input.cwd,
   };
 }
 
@@ -103,6 +107,9 @@ export async function runTracerWorker(): Promise<void> {
   const builders = new Map<string, TranscriptBuilder>();
   const states = () =>
     new Map([...builders].map(([id, builder]) => [id, builder.state() as BuilderState]));
+  const attributor = createRepositoryAttributor({
+    githubLoginMarkerPath: join(settings.stateFolder, GITHUB_LOGIN_MARKER),
+  });
   const log = (line: string) => process.stderr.write(`${HOOK_WARNING_PREFIX}${line}\n`);
   const devin = await workingDevinApi(settings, log);
   const stopPoller =
@@ -115,7 +122,7 @@ export async function runTracerWorker(): Promise<void> {
     version: PLUGIN_VERSION,
     credentials: writerOptions(settings),
     createBuilder: (context) => {
-      const builder = createTranscriptBuilder(context, devin !== undefined);
+      const builder = createTranscriptBuilder(context, devin !== undefined, attributor);
       builders.set(context.sessionId, builder);
       return builder;
     },
