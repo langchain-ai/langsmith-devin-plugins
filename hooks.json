@@ -1,0 +1,68 @@
+{
+  "SessionStart": [
+    {
+      "hooks": [
+        {
+          "type": "command",
+          "command": "\"${DEVIN_PLUGIN_ROOT}/binary/langsmith-tracing\" SessionStart",
+          "timeout": 15
+        }
+      ]
+    }
+  ],
+  "UserPromptSubmit": [
+    {
+      "hooks": [
+        {
+          "type": "command",
+          "command": "\"${DEVIN_PLUGIN_ROOT}/binary/langsmith-tracing\" UserPromptSubmit",
+          "timeout": 15
+        }
+      ]
+    }
+  ],
+  "PreToolUse": [
+    {
+      "hooks": [
+        {
+          "type": "command",
+          "command": "\"${DEVIN_PLUGIN_ROOT}/binary/langsmith-tracing\" PreToolUse",
+          "timeout": 15
+        }
+      ]
+    }
+  ],
+  "PostToolUse": [
+    {
+      "hooks": [
+        {
+          "type": "command",
+          "command": "\"${DEVIN_PLUGIN_ROOT}/binary/langsmith-tracing\" PostToolUse",
+          "timeout": 15
+        }
+      ]
+    }
+  ],
+  "Stop": [
+    {
+      "hooks": [
+        {
+          "type": "command",
+          "command": "\"${DEVIN_PLUGIN_ROOT}/binary/langsmith-tracing\" Stop",
+          "timeout": 15
+        }
+      ]
+    }
+  ],
+  "SessionEnd": [
+    {
+      "hooks": [
+        {
+          "type": "command",
+          "command": "\"${DEVIN_PLUGIN_ROOT}/binary/langsmith-tracing\" SessionEnd",
+          "timeout": 15
+        }
+      ]
+    }
+  ]
+}

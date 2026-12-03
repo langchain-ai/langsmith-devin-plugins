@@ -1,0 +1,4 @@
+bundle/** linguist-generated=true
+binary/*.tar.xz binary linguist-generated=true
+binary/langsmith-tracing text eol=lf
+pnpm-lock.yaml linguist-generated=true
