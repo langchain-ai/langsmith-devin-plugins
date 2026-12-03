@@ -1,0 +1,18 @@
+name: Build Binary
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  binary:
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: langchain-ai/langsmith-plugins-base/.github/workflows/build-binary.yml@eb5b2419d03dc07b8a9c906e6d21873481253afa # v0.7.5
+    secrets: inherit
+    with:
+      bun-version: 1.4.4
+      bundle: true

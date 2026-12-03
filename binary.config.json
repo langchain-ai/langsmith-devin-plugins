@@ -1,0 +1,19 @@
+{
+  "executableName": "langsmith-devin-tracing",
+  "repository": "langchain-ai/langsmith-devin-plugins",
+  "publishedTargets": {
+    "darwin": ["arm64", "x64"],
+    "linux": ["x64"]
+  },
+  "build": {
+    "entryPoint": "src/hooks/dispatch.ts",
+    "outputDirectory": "bin",
+    "versionFile": ".devin-plugin/plugin.json",
+    "matchingVersionFiles": ["package.json"],
+    "minify": false,
+    "stampedVersionFiles": ["binary/langsmith-tracing", "bundle/hooks.js"]
+  },
+  "sign": {
+    "entitlements": "macos-entitlements.plist"
+  }
+}
