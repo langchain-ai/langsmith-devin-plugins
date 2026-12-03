@@ -15,6 +15,7 @@ export interface DevinHookInput {
   tool_use_id?: string;
   tool_response?: unknown;
   last_assistant_message?: string;
+  cwd?: string;
 }
 
 export interface DevinApi {
@@ -39,6 +40,7 @@ export type NoteDetails = {
   toolUseId?: string | undefined;
   toolResponse?: unknown;
   lastAssistantMessage?: string | undefined;
+  cwd?: string | undefined;
   event?: DevinEvent;
   cursor?: EventsCursor;
 };
@@ -57,6 +59,7 @@ export interface OpenRun extends RunPlace {
   start: string;
   parentId?: string;
   toolName?: string;
+  repository?: Record<string, unknown> | undefined;
 }
 
 export interface OpenTurn {
@@ -64,6 +67,13 @@ export interface OpenTurn {
   turnNumber: number;
   tools: Record<string, OpenRun>;
   replies: string[];
+  origins?: ToolOrigin[];
+}
+
+export interface ToolOrigin {
+  path?: string;
+  cwd?: string;
+  namedAPath: boolean;
 }
 
 export interface OpenModelStep {
@@ -127,6 +137,7 @@ export interface DevinEvent {
   enum?: string;
   command?: string;
   process_id?: string;
+  starting_dir?: string;
   shell_id?: string;
   exit_code?: string | number;
   output_trunc?: string;

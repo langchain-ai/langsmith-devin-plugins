@@ -38,6 +38,8 @@ Each turn shows up as a trace with your prompt and Devin's reply. The commands D
 
 Add a Devin API key to also read each session's event log, which fills in the first prompt, Devin's model steps and any commands that ran before the plugin started.
 
+A command or file edit inside a git repo is tagged with the repository, branch and commit it worked in, and each turn carries the first repository it touched.
+
 ## When nothing shows up
 
 - **No traces at all.** Check that the `LANGSMITH_API_KEY` secret exists and that the manifest entry points at it.
