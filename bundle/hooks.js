@@ -21545,7 +21545,7 @@ import { join as join20 } from "node:path";
 
 // dist/src/constants.js
 var LS_INTEGRATION = "devin";
-var PLUGIN_VERSION = true ? "0.2.0" : "0.0.0-dev";
+var PLUGIN_VERSION = true ? "0.1.1" : "0.0.0-dev";
 var WORKER_ARG = "worker";
 var HOOK_EVENTS = [
   "SessionStart",

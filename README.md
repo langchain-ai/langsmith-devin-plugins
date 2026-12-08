@@ -30,7 +30,7 @@ Nothing gets installed on your machine since the plugin runs inside each Devin C
 
 3. Replace `devin` with your LangSmith agent ID. Start a Devin Cloud session and check the agent's **Tracing** page after Devin responds. Traces go to its Production environment.
 
-Agent routing requires plugin v0.2.0 or later. In a project-based workspace, set `LANGSMITH_PROJECT` instead of `LANGSMITH_AGENT_ID` and check the project for traces.
+Agent routing requires plugin v0.1.1 or later. In a project-based workspace, set `LANGSMITH_PROJECT` instead of `LANGSMITH_AGENT_ID` and check the project for traces.
 
 Pick yourself as the manifest scope to try it, or your organization to trace everyone's sessions.
 
