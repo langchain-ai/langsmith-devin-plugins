@@ -21545,7 +21545,7 @@ import { join as join20 } from "node:path";
 
 // dist/src/constants.js
 var LS_INTEGRATION = "devin";
-var PLUGIN_VERSION = true ? "0.1.0" : "0.0.0-dev";
+var PLUGIN_VERSION = true ? "0.1.1" : "0.0.0-dev";
 var WORKER_ARG = "worker";
 var HOOK_EVENTS = [
   "SessionStart",
@@ -21558,6 +21558,7 @@ var HOOK_EVENTS = [
 var USAGE = "usage: langsmith-devin-tracing <hook event> | worker";
 var API_KEY_ENV = "LANGSMITH_API_KEY";
 var API_URL_ENV = "LANGSMITH_ENDPOINT";
+var AGENT_ID_ENV = "LANGSMITH_AGENT_ID";
 var PROJECT_ENV = "LANGSMITH_PROJECT";
 var PLUGIN_DATA_ENV = "PLUGIN_DATA";
 var DEFAULT_API_URL2 = "https://api.smith.langchain.com";
@@ -23505,12 +23506,14 @@ function readSettings(env) {
   const apiKey = env[API_KEY_ENV]?.trim();
   if (!apiKey)
     return void 0;
+  const agentId = env[AGENT_ID_ENV]?.trim();
   const devinApiKey = env[DEVIN_API_KEY_ENV]?.trim();
   const devinOrgId = env[DEVIN_ORG_ID_ENV]?.trim();
   return {
     apiKey,
     apiUrl: env[API_URL_ENV]?.trim() || DEFAULT_API_URL2,
     project: env[PROJECT_ENV]?.trim() || DEFAULT_PROJECT,
+    ...agentId ? { agentId } : {},
     stateFolder: env[PLUGIN_DATA_ENV]?.trim() || join26(homedir2(), STATE_FOLDER_NAME),
     ...devinApiKey && devinOrgId ? { devin: { apiKey: devinApiKey, orgId: devinOrgId } } : {}
   };
@@ -23518,7 +23521,12 @@ function readSettings(env) {
 function writerOptions(settings) {
   return {
     destinations: [
-      { apiKey: settings.apiKey, apiUrl: settings.apiUrl, projectName: settings.project }
+      {
+        apiKey: settings.apiKey,
+        apiUrl: settings.apiUrl,
+        projectName: settings.project,
+        ...settings.agentId ? { agentId: settings.agentId } : {}
+      }
     ],
     redact: true,
     storageRoot: tracerPaths(settings.stateFolder).folder

@@ -1,7 +1,7 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readSettings } from "../src/config.js";
+import { readSettings, writerOptions } from "../src/config.js";
 import { noteEvent, workingDevinApi } from "../src/tracer-hooks.js";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -19,6 +19,15 @@ describe("reading the plugin's settings from Devin", () => {
       project: "devin",
       stateFolder: join(homedir(), ".langsmith-devin"),
     });
+  });
+
+  it("passes the agent ID to the upload writer when set", () => {
+    const env = { LANGSMITH_API_KEY: "key", LANGSMITH_PROJECT: "reviews" };
+    expect(writerOptions(readSettings(env)!).destinations).toEqual([
+      { apiKey: "key", apiUrl: "https://api.smith.langchain.com", projectName: "reviews" },
+    ]);
+    const settings = readSettings({ ...env, LANGSMITH_AGENT_ID: " shared-devin " })!;
+    expect(writerOptions(settings).destinations[0]?.agentId).toBe("shared-devin");
   });
 
   it("reads Devin's events only when both the Devin key and org are set", () => {

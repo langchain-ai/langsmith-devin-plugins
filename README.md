@@ -23,12 +23,14 @@ Nothing gets installed on your machine since the plugin runs inside each Devin C
      "repo": "langchain-ai/langsmith-devin-plugins",
      "env": {
        "LANGSMITH_API_KEY": "secret:org:LANGSMITH_API_KEY",
-       "LANGSMITH_PROJECT": "devin"
+       "LANGSMITH_AGENT_ID": "devin"
      }
    }
    ```
 
-3. Start a Devin Cloud session and look for its traces in the `devin` project.
+3. Replace `devin` with your LangSmith agent ID. Start a Devin Cloud session and check the agent's **Tracing** page after Devin responds. Traces go to its Production environment.
+
+Agent routing requires plugin v0.1.1 or later. In a project-based workspace, set `LANGSMITH_PROJECT` instead of `LANGSMITH_AGENT_ID` and check the project for traces.
 
 Pick yourself as the manifest scope to try it, or your organization to trace everyone's sessions.
 
@@ -45,7 +47,7 @@ Browser actions and Devin listing its MCP servers and tools show up as tool runs
 ## When nothing shows up
 
 - **No traces at all.** Check that the `LANGSMITH_API_KEY` secret exists and that the manifest entry points at it.
-- **Traces rejected with a 403.** Your key belongs to a different LangSmith region or server, so set `LANGSMITH_ENDPOINT` to match it.
+- **Traces rejected with a 403.** Check that `LANGSMITH_ENDPOINT` matches your key’s region or server. If you set `LANGSMITH_AGENT_ID`, make sure the key belongs to an agent-based workspace.
 - **No model steps or first prompt.** Devin's API turned down `DEVIN_API_KEY` or `DEVIN_ORG_ID`, so the plugin fell back to tracing from hooks and says so in `langsmith_plugins_base/worker.log`.
 - **Still stuck.** The plugin logs to `langsmith_plugins_base/tracer.log` inside the folder Devin gives it, which you can read from the session's shell under `/opt/.devin/plugins_cache/data`.
 
@@ -60,7 +62,8 @@ Each setting is an entry under `env` in the manifest, either a plain value or a 
 | Setting              | Default                           | What it does                                                       |
 | -------------------- | --------------------------------- | ------------------------------------------------------------------ |
 | `LANGSMITH_API_KEY`  | none                              | Your LangSmith key, and nothing is traced without it               |
-| `LANGSMITH_PROJECT`  | `devin`                           | Project the traces go to                                           |
+| `LANGSMITH_AGENT_ID` | none | LangSmith agent ID. Traces go to its Production environment. |
+| `LANGSMITH_PROJECT` (deprecated) | `devin` | Use only in project-based workspaces. Ignored when `LANGSMITH_AGENT_ID` is set. |
 | `LANGSMITH_ENDPOINT` | `https://api.smith.langchain.com` | Which server to send to, such as an EU or self-hosted LangSmith    |
 | `DEVIN_API_KEY`      | none                              | A Devin API key that lets the plugin read each session's event log |
 | `DEVIN_ORG_ID`       | none                              | Your Devin org ID, needed along with `DEVIN_API_KEY`               |
