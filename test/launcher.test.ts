@@ -152,12 +152,12 @@ describe("starting a hook from the compressed build", () => {
     const outputs = await Promise.all(Array.from({ length: 6 }, () => launchInBackground(root)));
     expect(outputs).toEqual(Array(6).fill(ran("linux")));
     expect(unpacks(root)).toBe(1);
-    expect(readdirSync(join(root, "data/runtime"))).toEqual([`${EXECUTABLE}-0.1.0`]);
+    expect(readdirSync(join(root, "data/runtime"))).toEqual([`${EXECUTABLE}-0.2.0`]);
   });
 
   it("does not unpack again when another hook finished just before it claimed the unpack", () => {
     const { root, tools } = plugin(LINUX);
-    const build = join(root, "data/runtime", `${EXECUTABLE}-0.1.0`);
+    const build = join(root, "data/runtime", `${EXECUTABLE}-0.2.0`);
     stub(
       tools,
       "ln",

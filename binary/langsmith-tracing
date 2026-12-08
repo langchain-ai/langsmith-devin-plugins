@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-VERSION="0.1.0"
+VERSION="0.2.0"
 EXECUTABLE="langsmith-devin-tracing"
 APPLE_TEAM_ID="H253X88X9F"
 RETRY_REFUSED_BUILD_AFTER_MINUTES="360"

@@ -15,6 +15,7 @@ export const USAGE = "usage: langsmith-devin-tracing <hook event> | worker";
 
 export const API_KEY_ENV = "LANGSMITH_API_KEY";
 export const API_URL_ENV = "LANGSMITH_ENDPOINT";
+export const AGENT_ID_ENV = "LANGSMITH_AGENT_ID";
 export const PROJECT_ENV = "LANGSMITH_PROJECT";
 export const PLUGIN_DATA_ENV = "PLUGIN_DATA";
 export const DEFAULT_API_URL = "https://api.smith.langchain.com";

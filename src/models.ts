@@ -27,6 +27,7 @@ export interface Settings {
   apiKey: string;
   apiUrl: string;
   project: string;
+  agentId?: string;
   stateFolder: string;
   devin?: DevinApi;
 }
